@@ -15,7 +15,7 @@ class Mailer
         if (defined('DEMO_MODE') && DEMO_MODE) return true;                       // the public demo never sends email
         if (!filter_var($to, FILTER_VALIDATE_EMAIL)) return false;
         $html = preg_match('/<(p|br|div|a|table|h[1-6])\b/i', $body) ? $body : '<p>' . nl2br(htmlspecialchars($body, ENT_QUOTES, 'UTF-8')) . '</p>';
-        $from = (string) (getenv('MAIL_FROM') ?: 'noreply@example.com');
+        $from = (string) (getenv('MAIL_FROM') ?: (str_contains((string) getenv('SMTP_USER'), '@') ? getenv('SMTP_USER') : 'noreply@example.com'));   // the mailbox we sign in with is the sender the mail server accepts
         $name = (string) (getenv('MAIL_FROM_NAME') ?: (defined('APP_NAME') ? APP_NAME : 'Digital ID'));
         $replyTo = $replyTo ?: (getenv('MAIL_REPLY_TO') ?: null);
 
