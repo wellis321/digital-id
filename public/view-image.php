@@ -1,92 +1,33 @@
 <?php
 /**
- * Image Viewer
- * Safely serves images from outside the public directory
+ * Serve a photograph, signature or logo from outside the public folder, only to someone allowed to see it (see ImageAccess).
+ * Every refusal looks the same as a missing file, so nobody can find out which file names exist.
  */
 
 require_once dirname(__DIR__) . '/config/config.php';
 
-// Get image path from query parameter
-$imagePath = $_GET['path'] ?? '';
-
-if (empty($imagePath)) {
-    http_response_code(400);
-    die('Image path required');
-}
-
-// Sanitize path - only allow uploads directory
-$allowedBase = dirname(__DIR__) . '/uploads/';
-$allowedBaseNormalized = str_replace('\\', '/', realpath($allowedBase)) . '/';
-
-// Remove any null bytes and normalize path
-$imagePath = str_replace("\0", '', $imagePath);
-$requestedPath = dirname(__DIR__) . '/' . ltrim($imagePath, '/');
-$fullPath = realpath($requestedPath);
-
-// Security check: ensure the file is within the uploads directory
-// Use realpath comparison to prevent directory traversal
-if (!$fullPath || !$allowedBaseNormalized) {
-    http_response_code(403);
-    die('Access denied');
-}
-
-// Normalize both paths for comparison (handle Windows/Unix path separators)
-$fullPathNormalized = str_replace('\\', '/', $fullPath) . '/';
-
-// Strict check: file must be within uploads directory (not equal to uploads root)
-if (strpos($fullPathNormalized, $allowedBaseNormalized) !== 0 || $fullPathNormalized === $allowedBaseNormalized) {
-    http_response_code(403);
-    die('Access denied');
-}
-
-// Check if file exists
-if (!file_exists($fullPath)) {
+$refuse = static function (): never {
     http_response_code(404);
+    header('Cache-Control: no-store');
     die('Image not found');
-}
+};
 
-// Get mime type
+$requested = $_GET['path'] ?? '';
+if (!is_string($requested)) $refuse();
+$path = ImageAccess::normalise($requested);
+if ($path === null) $refuse();
+
+$until = is_string($_GET['until'] ?? null) ? $_GET['until'] : '';
+$sig = is_string($_GET['sig'] ?? null) ? $_GET['sig'] : '';
+if (!ImageAccess::signedFor($path, $until, $sig) && !ImageAccess::userMay($path)) $refuse();
+
+$fullPath = dirname(__DIR__) . '/' . $path;
 $mimeType = mime_content_type($fullPath);
-if (!in_array($mimeType, ['image/jpeg', 'image/jpg', 'image/png', 'image/gif'])) {
-    http_response_code(403);
-    die('Invalid image type');
-}
+if (!in_array($mimeType, ['image/jpeg', 'image/jpg', 'image/png', 'image/gif'], true)) $refuse();
 
-// For pending photos, require login
-if (strpos($imagePath, 'pending') !== false) {
-    // Check if user is logged in (don't use requireLogin which redirects on failure)
-    if (!Auth::isLoggedIn()) {
-        http_response_code(401);
-        die('Authentication required');
-    }
-    
-    // Admins can view any pending photo
-    if (RBAC::isAdmin()) {
-        // Allow access
-    } else {
-        // Regular users can only view their own pending photos
-        $employee = Employee::findByUserId(Auth::getUserId());
-        if (!$employee) {
-            http_response_code(403);
-            die('Access denied');
-        }
-        
-        // Check if this is the user's own pending photo
-        $filename = basename($fullPath);
-        $expectedPrefix = 'employee_' . $employee['id'] . '_';
-        
-        if (strpos($filename, $expectedPrefix) !== 0) {
-            http_response_code(403);
-            die('Access denied');
-        }
-    }
-}
-
-// Set headers and serve file
 header('Content-Type: ' . $mimeType);
 header('Content-Length: ' . filesize($fullPath));
-header('Cache-Control: private, max-age=3600');
-
+header('X-Content-Type-Options: nosniff');
+header('Cache-Control: private, max-age=300');
 readfile($fullPath);
 exit;
-

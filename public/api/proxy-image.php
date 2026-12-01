@@ -31,7 +31,7 @@ $db = getDbConnection();
 
 // Fetch the employee — must belong to the logged-in user's organisation
 $stmt = $db->prepare("
-    SELECT e.id, e.staff_service_person_id, e.staff_service_photo_url, e.signature_url
+    SELECT e.id, e.user_id, e.staff_service_person_id, e.staff_service_photo_url, e.signature_url
     FROM employees e
     WHERE e.id = ? AND e.organisation_id = ?
     LIMIT 1
@@ -39,7 +39,8 @@ $stmt = $db->prepare("
 $stmt->execute([$employeeId, $organisationId]);
 $employee = $stmt->fetch();
 
-if (!$employee || empty($employee['staff_service_person_id'])) {
+// A colleague's photograph or signature is not for every member of staff: their own, or an administrator's job.
+if (!$employee || !ImageAccess::mayOf((int) $employee['user_id']) || empty($employee['staff_service_person_id'])) {
     http_response_code(404);
     exit;
 }

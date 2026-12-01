@@ -12,7 +12,7 @@ require_once __DIR__ . '/env_loader.php';
 $isProduction = getenv('APP_ENV') === 'production' || getenv('APP_ENV') === 'prod'
     || filter_var(getenv('DEMO_MODE'), FILTER_VALIDATE_BOOLEAN);
 if ($isProduction) {
-    error_reporting(E_ALL & ~E_DEPRECATED & ~E_STRICT);
+    error_reporting(E_ALL & ~E_DEPRECATED);
     ini_set('display_errors', 0);
     ini_set('log_errors', 1);
 } else {

@@ -74,7 +74,7 @@ include dirname(__DIR__) . '/includes/header.php';
                             $stmt->execute([$verificationResult['employee']['organisation_id']]);
                             $orgData = $stmt->fetch();
                             if ($orgData && $orgData['logo_path'] && file_exists(dirname(__DIR__) . '/' . $orgData['logo_path'])) {
-                                $orgLogoPath = url('view-image.php?path=' . urlencode($orgData['logo_path']));
+                                $orgLogoPath = ImageAccess::link($orgData['logo_path']);   // a short-lived link: the check has just succeeded
                             }
                         }
                         ?>
@@ -104,10 +104,10 @@ include dirname(__DIR__) . '/includes/header.php';
                         <?php
                         // Use image viewer for photos outside public directory
                         $photoUrl = strpos($verifiedPhotoPath, 'uploads/') === 0 
-                            ? url('view-image.php?path=' . urlencode($verifiedPhotoPath))
+                            ? ImageAccess::link($verifiedPhotoPath)
                             : $verifiedPhotoPath;
                         ?>
-                        <img src="<?php echo htmlspecialchars($photoUrl); ?>" alt="Photo" class="id-card-photo">
+                        <img src="<?php echo htmlspecialchars((string) $photoUrl); ?>" alt="Photo" class="id-card-photo">
                     <?php else: ?>
                         <div class="id-card-photo" style="background-color: #f6f5f1; border: 3px solid #dcd8cd; display: flex; align-items: center; justify-content: center; color: #4a5a5c;">
                             No Photo

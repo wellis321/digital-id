@@ -17,6 +17,9 @@ class CareCore
         return hash('sha256', 'digital-id|' . (defined('DB_NAME') ? DB_NAME : '') . '|' . (defined('DB_USER') ? DB_USER : '') . '|' . (defined('DB_PASS') ? DB_PASS : ''), true);
     }
 
+    /** A signature only this installation can make, for links that must not be forged (see ImageAccess). */
+    public static function signature(string $what): string { return hash_hmac('sha256', $what, self::key()); }
+
     public static function seal(string $plain): string
     {
         $iv = random_bytes(12);

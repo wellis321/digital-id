@@ -1,0 +1,70 @@
+<?php
+/**
+ * Who may be shown a stored photograph, signature or logo. view-image.php and api/proxy-image.php ask here and nowhere else.
+ *
+ * Allowed:
+ *  - someone signed in to the SAME organisation: its logo (anyone), and a person's photograph or signature only if it is their own or they
+ *    administer the organisation (the platform administrator may see any);
+ *  - nobody signed in at all, only through a short-lived signed link made by the verification page after a check has just succeeded, for the
+ *    approved photograph and the logo it shows. A photograph awaiting approval is never given such a link.
+ * A file no record points at is shown to nobody.
+ */
+class ImageAccess
+{
+    public const LINK_SECONDS = 600;
+    private const PENDING = 'uploads/employees/pending/';
+
+    /** The tidy "uploads/..." name of a file that really is inside uploads, or null. */
+    public static function normalise(string $path): ?string
+    {
+        $root = realpath(dirname(__DIR__, 2) . '/uploads');
+        if ($root === false || $path === '' || str_contains($path, "\0")) return null;
+        $full = realpath(dirname(__DIR__, 2) . '/' . ltrim($path, '/'));
+        if ($full === false || !is_file($full) || !str_starts_with($full, $root . DIRECTORY_SEPARATOR)) return null;
+        return 'uploads/' . str_replace('\\', '/', substr($full, strlen($root) + 1));
+    }
+
+    /** A link that works for a few minutes without signing in. Only for the verification page, only after a successful check. */
+    public static function link(string $path): ?string
+    {
+        $p = self::normalise($path);
+        if ($p === null || str_starts_with($p, self::PENDING)) return null;
+        $until = time() + self::LINK_SECONDS;
+        return url('view-image.php?path=' . urlencode($p) . '&until=' . $until . '&sig=' . self::signature($p, $until));
+    }
+
+    private static function signature(string $path, int $until): string { return CareCore::signature('image|' . $path . '|' . $until); }
+
+    /** Is this a signed link of ours for this file, still in date? $path must already be normalised. */
+    public static function signedFor(string $path, string $until, string $sig): bool
+    {
+        if (!ctype_digit($until) || $sig === '' || str_starts_with($path, self::PENDING)) return false;
+        $u = (int) $until;
+        return $u >= time() && $u <= time() + self::LINK_SECONDS && hash_equals(self::signature($path, $u), $sig);
+    }
+
+    /** May the person signed in see this file? $path must already be normalised. */
+    public static function userMay(string $path): bool
+    {
+        if (!Auth::isLoggedIn()) return false;
+        CareCore::ensureSchema();
+        $db = getDbConnection();
+        if (RBAC::isSuperAdmin()) return true;
+        $org = (int) Auth::getOrganisationId();
+        if ($org < 1) return false;
+        $s = $db->prepare('SELECT 1 FROM organisations WHERE id = ? AND logo_path = ?');
+        $s->execute([$org, $path]);
+        if ($s->fetchColumn()) return true;
+        $s = $db->prepare('SELECT user_id FROM employees WHERE organisation_id = ? AND (photo_path = ? OR photo_pending_path = ? OR signature_path = ?)');
+        $s->execute([$org, $path, $path, $path]);
+        $owners = $s->fetchAll(PDO::FETCH_COLUMN);
+        if (!$owners) return false;
+        return RBAC::isOrganisationAdmin() || in_array((int) Auth::getUserId(), array_map('intval', $owners), true);
+    }
+
+    /** May the person signed in see the photograph or signature of this member of staff (already known to be in their organisation)? */
+    public static function mayOf(int $ownerUserId): bool
+    {
+        return Auth::isLoggedIn() && (RBAC::isAdmin() || (int) Auth::getUserId() === $ownerUserId);
+    }
+}

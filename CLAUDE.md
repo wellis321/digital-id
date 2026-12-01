@@ -202,3 +202,13 @@ Two primary audiences for the public-facing site (marketing pages, docs, verific
 ## Dates and times
 
 Saved times are UTC (every connection's session is `+00:00`); everything people see, and every "today", is UK. Show a saved time with `uk_time()`, compare it in PHP with `db_ts()`, in SQL with `NOW()` or `uk_day_start($date)`; save a time someone typed with `saved_from_uk()`; write other times with `NOW()` or `gmdate()`; put today into a query with `sql_today()` (`shared-auth/src/time.php`). Never `CURDATE()`, `date(strtotime($row['…_at']))` or `DATE(…_at)`. The server has no named time zones, which is why the session is not set to UK time. `php tests/uk_time_test.php` checks this and reads the code.
+
+## Photographs, signatures and logos (1 Dec 2026)
+
+Until 1 Dec 2026 `view-image.php` served any approved photograph, signature or logo to anyone who had its file name, without signing in. Now `src/classes/ImageAccess.php` is the only place that decides, and every route to an image must ask it:
+
+- signed in to the same organisation: its logo; a person's photograph or signature only if it is their own or they administer the organisation (the platform administrator may see any). A file no record points at is shown to nobody.
+- not signed in: only a ten-minute signed link (`ImageAccess::link()`), made by `verify.php` after a check has just succeeded, for the approved photograph and logo. Never for a photograph awaiting approval. Do not call it anywhere else.
+- every refusal is the same 404.
+
+Never point an `<img>` at an uploads path or add another way to read `uploads/`. Test: `python3 tests/image_access.py` (local demo database `digitalid_review_demo`; it rebuilds it). PHPUnit needs the local server on the same database as `phpunit.xml`: `DB_NAME=digital_ids_test php -S localhost:8000 -t public public/router.php`.

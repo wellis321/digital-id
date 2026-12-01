@@ -280,7 +280,7 @@ include dirname(__DIR__, 2) . '/includes/header.php';
                         <p style="color: #8a5a00; margin: 0 0 0.5rem 0;">
                             <i class="fas fa-clock"></i> <strong>Pending Approval</strong>
                         </p>
-                        <img src="<?php echo htmlspecialchars($employee['photo_pending_path']); ?>" 
+                        <img src="<?php echo htmlspecialchars(url('view-image.php?path=' . urlencode($employee['photo_pending_path']))); ?>" 
                              alt="Pending Photo" 
                              style="width: 150px; height: 150px; object-fit: cover; border-radius: 0; border: 3px solid #8a5a00;">
                         <p style="margin-top: 0.5rem;">
