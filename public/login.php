@@ -178,6 +178,7 @@ include INCLUDES_PATH . '/header.php';
     </div>
     <?php endif; ?>
 
+    <?php ob_start(); ?>
     <form method="POST" action="" autocomplete="off">
         <?php echo CSRF::tokenField(); 
         ?>
@@ -194,6 +195,7 @@ include INCLUDES_PATH . '/header.php';
         
         <button type="submit" class="btn btn-primary">Login</button>
     </form>
+    <?php $passwordForm = ob_get_clean(); ob_start(); ?>
     <?php $ccOrgs = CareCoreSignIn::organisations(); if ($ccOrgs): ?>
     <div style="margin: 1.5rem 0">
         <?php if (count($ccOrgs) === 1): ?>
@@ -206,7 +208,19 @@ include INCLUDES_PATH . '/header.php';
         <?php endif; ?>
     </div>
     <?php endif; ?>
-    <?php if (!DEMO_MODE): ?><p style="margin-top:1rem"><a href="<?php echo url('login-link.php'); ?>">Email me a sign-in link instead</a></p><?php endif; ?>
+    <?php $careCoreBlock = ob_get_clean(); ?>
+    <?php if (DEMO_MODE): ?>
+        <?php echo $passwordForm . $careCoreBlock; ?>
+    <?php else: ?>
+        <?php /* A real installation: its people sign in through Care Core or an emailed link; a password is the exception, so it comes last. */ ?>
+        <?php echo $careCoreBlock; ?>
+        <p style="margin: 1rem 0"><a class="btn btn-secondary" href="<?php echo url('login-link.php'); ?>">Email me a sign-in link</a></p>
+        <details<?php echo !empty($error) ? ' open' : ''; ?> style="margin-top: 1.5rem">
+            <summary>I have a password</summary>
+            <?php echo $passwordForm; ?>
+            <p class="hint">Most accounts have no password: use Sign in with Care Core or an emailed link above.</p>
+        </details>
+    <?php endif; ?>
     
     <?php
     // Check if Entra login is available
