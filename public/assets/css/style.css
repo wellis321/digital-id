@@ -998,3 +998,4 @@ code { white-space: pre-wrap; }
 .card, .container { min-width: 0; }
 img { max-width: 100%; height: auto; }
 .card { overflow-wrap: anywhere; }
+table a { overflow-wrap: break-word; min-width: 5rem; }

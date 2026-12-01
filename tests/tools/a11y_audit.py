@@ -5,6 +5,7 @@ horizontal scrolling, and text-spacing overrides. Needs a local copy of axe-core
 No automation library: it drives headless Chrome directly and reads the result the page writes about itself.
     python3 tests/tools/a11y_audit.py            # the whole matrix
     python3 tests/tools/a11y_audit.py --quick    # one width
+    ONLY=check-in python3 tests/tools/a11y_audit.py   # only pages whose address contains this
 Runs the demonstration, then the same signed-in pages as a REAL installation (DEMO_MODE=false). Exit status 1 when anything fails AA."""
 import html, json, os, re, subprocess, sys, time, urllib.parse, urllib.request
 
@@ -78,7 +79,7 @@ def main():
               except Exception: time.sleep(.25)
           todo = pages(ids) + ([(None, '/index.php'), ('admin', '/index.php')] if label == 'demo' else [])
           widths = [1280] if QUICK else [1280, 320]
-          for role, path in todo:
+          for role, path in [x for x in todo if not os.environ.get('ONLY') or os.environ['ONLY'] in x[1]]:
               for w in widths:
                   for spacing in ([False] if QUICK or w == 1280 else [False, True]):
                       res = run(role, path, w, spacing)
