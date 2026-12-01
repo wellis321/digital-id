@@ -1,4 +1,4 @@
-import os, sys, json, urllib.parse, subprocess, time, urllib.request, urllib.error, tempfile, base64
+import os, sys, json, urllib.parse, subprocess, time, urllib.request, urllib.error, tempfile, base64, html
 # End to end: Care Core (single source of truth) -> Digital ID. Joiner, mover, leaver, photo, webhook, reconcile.
 #   CC_PW=<mysql root password> [CARE_CORE_DIR=../care-core] python3 tests/e2e/care_core_connector.py
 # Needs MySQL on 127.0.0.1:8889, empty-able databases care_core_review_demo and digitalid_review_demo (Digital ID schema loaded). Ports 8990 (Care Core) and 8097 (Digital ID).
@@ -126,6 +126,50 @@ try:
     # managed organisation guard
     r=di(f'echo json_encode(Employee::create(1,{org_di},"X1")); echo json_encode(UserImport::importFromCsv({org_di},"/nonexistent"));')
     check('staff cannot be added by hand while Care Core manages the organisation', 'come from Care Core' in r, r[:200])
+
+    print('-- joined by the set-up scripts, then signed in through Care Core')
+    slug=pdo('care_core_review_demo','SELECT slug FROM organisations WHERE id = ?',[org])[0][0]
+    hand=os.path.join(tempfile.mkdtemp(),'handover.json')
+    made=subprocess.run(['php','scripts/connect-product.php',slug,'Digital ID','http://localhost:8097','--out='+hand,'--scopes=people.read,staff.read,compliance.read,webhooks.manage','--no-webhook','--callback=/care-core-login.php'],cwd=CC,env=CCENV,capture_output=True,text=True)
+    h=json.load(open(hand)) if os.path.exists(hand) else {}
+    check('Care Core writes the hand-over file', made.returncode==0 and h.get('api_key') and h.get('client_secret') and not h.get('webhook_secret'), made.stderr[-300:])
+    joined=subprocess.run(['php','scripts/connect-care-core.php',hand,str(org_di)],cwd=DI,env=DIENV,capture_output=True,text=True)
+    check('Digital ID joins with it', joined.returncode==0 and 'Connected' in joined.stdout and 'Sign in with Care Core is on' in joined.stdout and '0 problems' in joined.stdout, joined.stdout[-400:]+joined.stderr[-300:])
+    check('the file is deleted and no secret printed', not os.path.exists(hand) and h.get('api_key','-') not in joined.stdout and h.get('client_secret','-') not in joined.stdout)
+    check('Care Core will tell it about changes', int(pdo('care_core_review_demo',"SELECT COUNT(*) FROM webhook_endpoints WHERE url LIKE 'http://localhost:8097/api/care-core-webhook.php?t=%'")[0][0])>=1)
+    def browser():
+        jar=http.cookiejar.CookieJar(); o=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar),NR)
+        def go(url,data=None):
+            try:
+                x=o.open(urllib.request.Request(url,data=urllib.parse.urlencode(data).encode() if data else None,headers={'User-Agent':'Mozilla/5.0 Safari','Sec-Fetch-Site':'same-origin'}),timeout=30); return x.status,x.headers,x.read().decode('utf8','replace')
+            except urllib.error.HTTPError as e: return e.code,e.headers,e.read().decode('utf8','replace')
+        return go
+    def through_care_core(email):
+        di_=browser(); cc_=browser()
+        st,hd,_=di_(f'http://localhost:8097/care-core-login.php?start=1&org={org_di}'); to=hd.get('Location') or ''
+        if st!=302 or not to.startswith('http://localhost:8990/oidc/authorize'): return di_,('no redirect to Care Core',st,to)
+        st,hd,b=cc_(to); nxt=hd.get('Location') or ''
+        if st not in (302,303) or '/login' not in nxt: return di_,('Care Core did not ask for a sign-in',st,b[:200])
+        login=urllib.parse.urljoin('http://localhost:8990/',nxt); st,hd,b=cc_(login)
+        fields={k:html.unescape(v) for k,v in re.findall(r'<input type="hidden" name="([^"]+)" value="([^"]*)"',b)}
+        st,hd,b=cc_('http://localhost:8990/login',{**fields,'email':email,'password':'DemoPass2026!'}); nxt=hd.get('Location') or ''
+        if st not in (302,303): return di_,('Care Core sign-in failed',st,re.sub('<[^>]+>',' ',b)[:200])
+        st,hd,b=cc_(urllib.parse.urljoin('http://localhost:8990/',nxt))
+        m=re.search(r'href="(http://localhost:8097/care-core-login\.php\?[^"]+)"',b); back=html.unescape(m.group(1)) if m else (hd.get('Location') or '')
+        if 'care-core-login.php' not in back: return di_,('no way back',st,b[:200])
+        st,hd,b=di_(back); return di_,(st,hd.get('Location'))
+    staff,res=through_care_core('staff@demo.lochview.test')
+    check('a member of staff signs in through Care Core', res[0]==302 and 'id-card' in (res[1] or ''), res)
+    st,hd,card=staff('http://localhost:8097/id-card.php'); signed_in=st==200 and 'data:image/svg+xml' in card; check('and sees their card', signed_in, st)
+    person=pdo('digitalid_review_demo',"SELECT e.care_core_person_id FROM employees e JOIN users u ON u.id=e.user_id WHERE u.email='staff@demo.lochview.test'")[0][0]
+    s,r=api('GET','/employments?status=current&limit=100'); mine=[e for e in r['data'] if e['person_id']==person]
+    s,r=api('POST',f'/employments/{mine[0]["id"]}/end',{'last_day':'2026-01-06'}); check('Care Core records that they have left', s==200, (s,r))
+    before=time.time()
+    sent=subprocess.run(['php','scripts/deliver-events.php'],cwd=CC,env={**CCENV,'ALLOW_PRIVATE_CARE_CORE':'1'},capture_output=True,text=True)
+    st,hd,b=staff('http://localhost:8097/id-card.php')
+    check('Care Core tells Digital ID and their open session is ended', signed_in and st==302 and 'login' in (hd.get('Location') or ''), (st,sent.stdout[-300:],sent.stderr[-200:]))
+    _,res=through_care_core('staff@demo.lochview.test')
+    check('and they cannot get back in', not (res[0]==302 and 'id-card' in str(res[1])), res)
 finally:
     for p in procs: p.terminate()
     for q in ("DELETE FROM employees WHERE user_id IN (SELECT id FROM users WHERE email LIKE '%@cc-e2e.test' OR email LIKE '%@demo.lochview.test')","DELETE FROM users WHERE email LIKE '%@cc-e2e.test' OR email LIKE '%@demo.lochview.test'","DELETE FROM care_core_events","DELETE FROM login_links"):

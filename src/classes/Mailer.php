@@ -6,6 +6,9 @@
  */
 class Mailer
 {
+    /** Has a way of sending been set up? (Without one, links are handed over by whoever runs the server.) */
+    public static function configured(): bool { return (string) getenv('SMTP_HOST') !== '' || strtolower((string) getenv('MAIL_TRANSPORT')) === 'log'; }
+
     /** @param array{personal?:bool,unsubscribe?:string} $opts @return bool true when the message was accepted for delivery */
     public static function send(string $to, string $subject, string $body, ?string $replyTo = null, array $opts = []): bool
     {

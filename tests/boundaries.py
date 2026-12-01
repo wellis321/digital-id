@@ -174,11 +174,11 @@ try:
     check(p.endswith('.png'), f'a logo named .html is stored as .png ({os.path.basename(p)})')
 
     print('-- joining and Microsoft sign-in')
-    def register(email):
-        c = Client(); c.token_from('/register.php')
-        c.post('/register.php', {'first_name': 'New', 'last_name': 'Person', 'email': email, 'password': 'Str0ng!Passw0rd', 'password_confirm': 'Str0ng!Passw0rd'})
+    def register(email):   # the rule underneath: the page itself exists only on the demonstration
+        php(f'Auth::register("{email}", "Str0ng!Passw0rd", "New", "Person");')
         return str(val(f"SELECT COUNT(*) FROM users WHERE email = '{email}'"))
-    check(register('joiner@other.test') == '1', 'without Care Core, someone with the organisation\'s address can still register')
+    check(Client().req('/register.php')[0] == 404, 'a real installation has no registration page')
+    check(register('joiner@other.test') == '1', 'without Care Core, an address at the organisation\'s domain is accepted')
     php('CareCore::set(1, "care_core_url", "https://core.example.test"); CareCore::set(1, "care_core_api_key", "cc_not_a_real_key");')
     check(register('uninvited@demo.glenross.test') == '0', 'when staff come from Care Core, nobody can register themselves')
     if not os.environ.get('SKIP_OUTSIDE'):

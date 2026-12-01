@@ -417,6 +417,7 @@
                     </div>
                 <?php else: ?>
                     <nav id="nav-links" class="nav-links" data-menu-state="closed" role="navigation" aria-label="Main navigation">
+                        <?php if (DEMO_MODE): ?>
                         <a href="<?php echo url('index.php'); ?>" class="<?php echo $isActive('index.php'); ?>">Home</a>
                         <a href="<?php echo url('features.php'); ?>" class="<?php echo $isActive('features.php'); ?>">Features</a>
                         <a href="<?php echo url('housing-social-care.php'); ?>" class="<?php echo $isActive('housing-social-care.php'); ?>">Housing & Social Care</a>
@@ -438,6 +439,7 @@
                             </div>
                         </div>
                         <a href="<?php echo url('request-access.php'); ?>" class="<?php echo $isActive('request-access.php'); ?>">Request Access</a>
+                        <?php endif; ?>
                         <a href="<?php echo url('login.php'); ?>" class="<?php echo $isActive('login.php'); ?>">Login</a>
                     </nav>
                 <?php endif; ?>

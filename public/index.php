@@ -1,6 +1,13 @@
 <?php
 require_once dirname(__DIR__) . '/config/config.php';
 
+// A real installation has no front page of its own: a stranger signs in, and each person starts where their work is.
+if (!DEMO_MODE) {
+    $start = !Auth::isLoggedIn() ? 'login.php' : (RBAC::isSuperAdmin() ? 'admin/organisations.php' : (RBAC::isOrganisationAdmin() ? 'admin/employees.php' : 'id-card.php'));
+    header('Location: ' . url($start));
+    exit;
+}
+
 $pageTitle = 'Home';
 
 // Get admin notifications

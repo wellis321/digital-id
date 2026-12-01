@@ -48,10 +48,10 @@ npm run dev     # Watch mode
 
 ### Database Setup
 
+`sql/tables.sql` is the one definition of the tables (the older files in `sql/` and `shared-auth/migrations/` are history: do not run them).
+
 ```bash
-mysql -u root -p -e "CREATE DATABASE digital_ids CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
-mysql -u root -p digital_ids < shared-auth/migrations/core_schema.sql
-mysql -u root -p digital_ids < sql/schema.sql
+php scripts/setup-db.php   # the database named in .env: creates what is missing, drops nothing; run again after a restore
 ```
 
 ## Architecture
@@ -232,3 +232,23 @@ When you add a page or an API, add its "another organisation tries it" case to t
 ## Parts that are off unless asked for (1 Dec 2026)
 
 Check-in sessions and the Microsoft connection (sign-in, Entra import, Microsoft 365 sync) are **off** for every organisation until switched on for it with `php scripts/features.php <organisation-id> check_ins|microsoft on|off` (the user's decision: a pilot gets neither unless the provider asks). `src/classes/Features.php` is the only judge. Every page or API of such a part calls `Features::required()` after its sign-in and role checks, links to it are hidden with `Features::on()`, and nothing is sent to Microsoft while it is off (`EntraIntegration::isEnabled()` and every `Microsoft365Integration` method ask first). The public demonstration shows check-ins. Records are kept when a part is switched off. Tested at the end of `tests/boundaries.py`.
+
+## A real installation (1 Dec 2026)
+
+Set up by script, never by hand (tested end to end by `python3 tests/real_site.py`, and `sh ../suite-checks/bin/test-on-mariadb.sh digital-id`):
+
+```bash
+php scripts/init-env.php --url=https://... --db=NAME --user=USER --pass=PASSWORD --mail-from=/path/to/another/.env [--contact=address]
+php scripts/setup-db.php
+php scripts/create-organisation.php "Organisation name" admin@example.org "First" "Last"    # emails a 7-day sign-in link
+# in Care Core:
+php scripts/connect-product.php <slug> "Digital ID" https://... --out=/path/handover.json --scopes=people.read,staff.read,compliance.read,webhooks.manage --no-webhook --callback=/care-core-login.php
+# then here:
+php scripts/connect-care-core.php /path/handover.json     # reads the staff, switches on Care Core sign-in, deletes the file
+```
+
+Nightly: `scripts/sync-care-core.php`.
+
+**It knows it is real:** with `DEMO_MODE=false` the sales pages and account-request forms listed in `includes/real_site.php` are not found, `/` sends a stranger to sign in and everyone else to their work, there is no registration, and the footer holds only privacy, terms and installing. Every new page in `public/` must be added to that list or to the real list in `tests/real_site.py`.
+
+Accounts made by the scripts or by Care Core have no known password: they sign in by emailed link or through Care Core, so two-step sign-in is switched off or renewed with a code from the app (or a recovery code), not only a password.

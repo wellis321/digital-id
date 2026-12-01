@@ -34,6 +34,28 @@ class MagicLink
             null, ['personal' => true]);
     }
 
+    public const INVITE_DAYS = 7;
+
+    /** A first sign-in link for someone just given an account: lasts a week, works once. @return array{0:string,1:bool} the link, and whether it was emailed */
+    public static function invite(int $userId): array
+    {
+        CareCore::ensureSchema();
+        $db = getDbConnection();
+        $s = $db->prepare('SELECT email, first_name FROM users WHERE id = ? AND is_active = 1'); $s->execute([$userId]);
+        $u = $s->fetch();
+        if (!$u) throw new RuntimeException('There is no active account to invite.');
+        $token = bin2hex(random_bytes(32));
+        $db->prepare('INSERT INTO login_links (user_id, token_hash, expires_at, requested_ip) VALUES (?, ?, DATE_ADD(NOW(), INTERVAL ' . self::INVITE_DAYS . " DAY), 'server')")
+           ->execute([$userId, hash('sha256', $token)]);
+        $link = rtrim((string) APP_URL, '/') . url('login-link.php') . '?t=' . $token;
+        $name = trim((string) $u['first_name']) ?: 'there';
+        $app = defined('APP_NAME') ? APP_NAME : 'Digital ID';
+        $sent = Mailer::configured() && Mailer::send((string) $u['email'], "Your $app account",
+            "Hello $name,\n\nAn account has been made for you in $app. Use this link to sign in. It works once and lasts " . self::INVITE_DAYS . " days:\n\n$link\n\nAfter that, ask for a new link on the sign-in page whenever you need one.",
+            null, ['personal' => true]);
+        return [$link, $sent];
+    }
+
     /** Is this link still good? (does not use it up) */
     public static function valid(string $token): bool
     {

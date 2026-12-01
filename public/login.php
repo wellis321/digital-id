@@ -242,6 +242,7 @@ include INCLUDES_PATH . '/header.php';
         </div>
     <?php endif; ?>
     
+    <?php if (DEMO_MODE): ?>
     <div style="margin-top: 2rem; padding-top: 2rem; border-top: 1px solid #dcd8cd;">
         <p style="margin-bottom: 1rem; text-align: center; color: #2f484b; font-weight: 500;">Don't have an account?</p>
         <a href="<?php echo url('register.php'); ?>" class="btn btn-primary" style="width: 100%; display: block; text-align: center;">
@@ -251,6 +252,9 @@ include INCLUDES_PATH . '/header.php';
     <p style="margin-top: 1rem; text-align: center; color: #4a5a5c; font-size: 0.875rem;">
         <strong>New organisation?</strong> <a href="<?php echo url('request-access.php'); ?>">Request access</a> for your organisation first.
     </p>
+    <?php else: ?>
+    <p style="margin-top: 2rem; text-align: center; color: #4a5a5c;">No account yet? Your organisation adds you. Ask your manager or administrator.</p>
+    <?php endif; ?>
 </div>
 
 <?php include INCLUDES_PATH . '/footer.php'; ?>

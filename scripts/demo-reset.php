@@ -1,6 +1,6 @@
 <?php
 /**
- * Rebuild the public demo instance: drop every table, recreate the schema from sql/demo_schema.sql and
+ * Rebuild the public demo instance: drop every table, recreate the schema from sql/tables.sql and
  * seed a fictional organisation. Run nightly from cron:
  *
  *   php scripts/demo-reset.php
@@ -20,12 +20,12 @@ if (!DEMO_MODE || stripos(DB_NAME, 'demo') === false) {
 }
 
 $db = getDbConnection();
-$db->exec(file_get_contents(ROOT_PATH . '/sql/demo_schema.sql'));
+$db->exec('SET FOREIGN_KEY_CHECKS = 0');
+foreach ($db->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN) as $table) $db->exec("DROP TABLE IF EXISTS `$table`");
+$db->exec('SET FOREIGN_KEY_CHECKS = 1');
+Schema::apply();   // the tables and the roles
 echo "Schema rebuilt.\n";
 
-foreach ([[1, 'superadmin'], [2, 'organisation_admin'], [3, 'staff'], [6, 'admin']] as [$id, $name]) {
-    $db->prepare("INSERT INTO roles (id, name, description) VALUES (?, ?, ?)")->execute([$id, $name, ucfirst(str_replace('_', ' ', $name))]);
-}
 $roleId = array_column($db->query("SELECT id, name FROM roles")->fetchAll(), 'id', 'name');
 
 // Linked mode: this demo is fed by the Care Core demo (core.findcarescotland.com), so its staff ARE Care Core's staff. Needs DEMO_CARE_CORE_URL and

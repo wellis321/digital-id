@@ -1,4 +1,20 @@
-<?php if (empty($marketing)): ?>
+<?php if (empty($marketing) && !DEMO_MODE): /* a real installation: only what its people need */ ?>
+    </main>
+    <footer>
+        <div class="container">
+            <nav aria-label="Footer" class="footer-section">
+                <ul>
+                    <li><a href="<?php echo url('privacy-policy.php'); ?>">Privacy</a></li>
+                    <li><a href="<?php echo url('terms-of-service.php'); ?>">Terms</a></li>
+                    <li><a href="<?php echo url('install.php'); ?>">Add to your phone</a></li>
+                </ul>
+            </nav>
+        </div>
+        <div class="footer-bottom">
+            <p>&copy; <?php echo date('Y'); ?> <?php echo htmlspecialchars(APP_NAME); ?></p>
+        </div>
+    </footer>
+<?php elseif (empty($marketing)): ?>
     </main>
     <footer>
         <div class="container">

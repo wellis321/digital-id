@@ -51,7 +51,7 @@ define('APP_URL', getenv('APP_URL') ?: 'http://localhost');
 define('DEMO_MODE', filter_var(getenv('DEMO_MODE'), FILTER_VALIDATE_BOOLEAN));
 
 // Contact email - Main super admin and point of contact
-define('CONTACT_EMAIL', 'digital-ids@outlook.com');
+define('CONTACT_EMAIL', getenv('CONTACT_EMAIL') ?: 'digital-ids@outlook.com');
 
 // Security
 define('CSRF_TOKEN_NAME', 'csrf_token');
@@ -179,6 +179,9 @@ if (class_exists('RateLimiter') === false && file_exists(SRC_PATH . '/classes/Ra
     require_once SRC_PATH . '/classes/RateLimiter.php';
 }
 
+// The demonstration's sales pages do not exist on a real installation (checked once everything, including url(), is defined: see the end)
+require_once INCLUDES_PATH . '/real_site.php';
+
 // Calculate base URL dynamically based on document root
 if (!function_exists('getBaseUrl')) {
     function getBaseUrl() {
@@ -222,3 +225,4 @@ if (!function_exists('url')) {
     }
 }
 
+real_site_guard();

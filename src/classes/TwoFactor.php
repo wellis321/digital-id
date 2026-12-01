@@ -88,14 +88,27 @@ class TwoFactor
         return (int) $s->fetchColumn();
     }
 
-    /** Switch it off. Needs the person's password, so a stolen session cannot do it. @return true|string */
-    public static function disable(int $userId, string $password)
+    /**
+     * Is this really the person, before their second step is changed, so that a stolen session cannot do it? Their password, or a current code
+     * from the app or a recovery code: many accounts (made by a script or from Care Core) sign in by emailed link and have no password to give.
+     * @return true|string true, or what is wrong
+     */
+    public static function confirm(int $userId, string $proof)
     {
-        $db = getDbConnection();
-        $s = $db->prepare('SELECT password_hash FROM users WHERE id = ?');
+        $s = getDbConnection()->prepare('SELECT password_hash FROM users WHERE id = ?');
         $s->execute([$userId]);
         $hash = (string) $s->fetchColumn();
-        if ($hash === '' || !password_verify($password, $hash)) return 'Your password is not right.';
+        if ($hash !== '' && password_verify($proof, $hash)) return true;
+        $checked = self::check($userId, $proof);   // limits wrong tries
+        if ($checked === true || str_starts_with($checked, 'Too many')) return $checked;
+        return 'That is not right. Enter a current code from your authenticator app, a recovery code, or your password.';
+    }
+
+    /** Switch it off. @return true|string */
+    public static function disable(int $userId, string $proof)
+    {
+        $r = self::confirm($userId, $proof);
+        if ($r !== true) return $r;
         self::reset($userId);
         return true;
     }
@@ -162,7 +175,7 @@ class TwoFactor
     public const LEVELS = [
         'off'      => 'Not required: each person chooses',
         'admins'   => 'Required for administrators',
-        'everyone' => 'Required for everyone who signs in with a password',
+        'everyone' => 'Required for everyone',
     ];
     private const SETTING = 'require_two_step';
 
@@ -181,7 +194,7 @@ class TwoFactor
         return true;
     }
 
-    /** Must this person set it up before going on? Only people who sign in with a password; not the shared demonstration accounts; not once it is on. */
+    /** Must this person set it up before going on? Not the shared demonstration accounts; not after a second step in Care Core; not once it is on. */
     public static function mustSetUp(int $userId): bool
     {
         if (!empty($_SESSION['sso_strong'])) return false;   // a second step done in Care Core counts

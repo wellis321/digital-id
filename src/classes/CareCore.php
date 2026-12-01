@@ -7,6 +7,7 @@
  */
 class CareCore
 {
+    private const EVENTS = ['person.created', 'person.updated', 'employment.started', 'employment.changed', 'employment.ended', 'learning.recorded'];
     private const KEYS = ['sso_client_id', 'sso_secret', 'sso_enabled', 'sso_only', 'care_core_url', 'care_core_api_key', 'care_core_webhook_id', 'care_core_webhook_secret', 'care_core_webhook_token', 'care_core_last_sync', 'care_core_last_result'];
 
     // ── Sealing (AES-256-GCM, key from APP_KEY, or derived from the database settings when no APP_KEY is set) ──────────────────────────
@@ -97,6 +98,27 @@ class CareCore
     }
 
     /** The organisation a webhook belongs to: found by the unguessable token in its address. */
+    /**
+     * Join an organisation to Care Core: check the key, ask to be told of changes, and bring the staff in. Throws when it cannot.
+     * @return array<string,mixed> what the first read did
+     */
+    public static function connect(int $orgId, string $url, string $key): array
+    {
+        self::ensureSchema();
+        $url = rtrim(trim($url), '/'); $key = trim($key);
+        if ($url === '' || $key === '') throw new RuntimeException('Care Core address and API key are both needed.');
+        if ($p = CareCoreClient::addressProblem($url)) throw new RuntimeException($p);
+        $client = new CareCoreClient($url, $key);
+        $client->check();   // proves the key works before we keep it
+        $old = self::get($orgId, 'care_core_webhook_id');   // replace any earlier notification endpoint
+        if ($old !== '') { try { self::client($orgId)->deleteWebhook($old); } catch (Throwable $e) {} }
+        self::set($orgId, 'care_core_url', $url); self::set($orgId, 'care_core_api_key', $key);
+        $token = bin2hex(random_bytes(20));
+        $hook = $client->createWebhook(self::webhookUrl($token), self::EVENTS);
+        self::set($orgId, 'care_core_webhook_token', $token); self::set($orgId, 'care_core_webhook_id', $hook['id']); self::set($orgId, 'care_core_webhook_secret', $hook['secret']);
+        return CareCoreSync::syncOrganisation($orgId, true, $client);
+    }
+
     public static function orgForToken(string $token): ?int
     {
         if (!preg_match('/^[a-f0-9]{40}$/', $token)) return null;

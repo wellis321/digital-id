@@ -7,7 +7,6 @@ RBAC::requireOrganisationAdmin();
 $orgId = Auth::getOrganisationId();
 CareCore::ensureSchema();
 $error = ''; $success = ''; $result = null;
-$events = ['person.created', 'person.updated', 'employment.started', 'employment.changed', 'employment.ended', 'learning.recorded'];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!CSRF::validatePost()) { $error = 'Invalid security token.'; }
@@ -15,19 +14,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $action = $_POST['action'] ?? '';
         try {
             if ($action === 'connect') {
-                $url = trim((string) ($_POST['url'] ?? '')); $key = trim((string) ($_POST['api_key'] ?? ''));
-                if ($url === '' || $key === '') throw new RuntimeException('Care Core address and API key are both needed.');
-                if ($p = CareCoreClient::addressProblem($url)) throw new RuntimeException($p);
-                $client = new CareCoreClient($url, $key);
-                $client->check();   // proves the key works before we keep it
-                // replace any earlier notification endpoint
-                $old = CareCore::get($orgId, 'care_core_webhook_id');
-                if ($old !== '') { try { CareCore::client($orgId)->deleteWebhook($old); } catch (Throwable $e) {} }
-                CareCore::set($orgId, 'care_core_url', rtrim($url, '/')); CareCore::set($orgId, 'care_core_api_key', $key);
-                $token = bin2hex(random_bytes(20));
-                $hook = $client->createWebhook(CareCore::webhookUrl($token), $events);
-                CareCore::set($orgId, 'care_core_webhook_token', $token); CareCore::set($orgId, 'care_core_webhook_id', $hook['id']); CareCore::set($orgId, 'care_core_webhook_secret', $hook['secret']);
-                $result = CareCoreSync::syncOrganisation($orgId, true, $client);
+                $result = CareCore::connect($orgId, (string) ($_POST['url'] ?? ''), (string) ($_POST['api_key'] ?? ''));
                 $success = 'Connected. Staff now come from Care Core.';
             } elseif ($action === 'sync' && CareCore::managed($orgId)) {
                 $result = CareCoreSync::syncOrganisation($orgId);

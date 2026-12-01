@@ -1,9 +1,9 @@
--- Digital ID schema for the demo instance (generated from the current development database).
--- scripts/demo-reset.php drops every table and recreates it from this file, then seeds sample data.
+-- Digital ID: the one definition of its tables. Safe to run again (nothing is dropped or changed).
+-- Apply with:  php scripts/setup-db.php   (which also adds what the connector and two-step sign-in need, and the roles).
+-- The demonstration rebuilds itself from this file every night (scripts/demo-reset.php).
 SET FOREIGN_KEY_CHECKS=0;
 
-DROP TABLE IF EXISTS `check_in_sessions`;
-CREATE TABLE `check_in_sessions` (
+CREATE TABLE IF NOT EXISTS `check_in_sessions` (
   `id` int NOT NULL AUTO_INCREMENT,
   `organisation_id` int NOT NULL,
   `session_name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
@@ -26,8 +26,7 @@ CREATE TABLE `check_in_sessions` (
   CONSTRAINT `check_in_sessions_ibfk_2` FOREIGN KEY (`started_by`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-DROP TABLE IF EXISTS `check_ins`;
-CREATE TABLE `check_ins` (
+CREATE TABLE IF NOT EXISTS `check_ins` (
   `id` int NOT NULL AUTO_INCREMENT,
   `employee_id` int NOT NULL,
   `check_in_type` enum('meeting','fire_drill','safety','door_access','lone_working','late_work') COLLATE utf8mb4_unicode_ci NOT NULL,
@@ -50,8 +49,7 @@ CREATE TABLE `check_ins` (
   CONSTRAINT `fk_check_ins_session` FOREIGN KEY (`session_id`) REFERENCES `check_in_sessions` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-DROP TABLE IF EXISTS `digital_id_cards`;
-CREATE TABLE `digital_id_cards` (
+CREATE TABLE IF NOT EXISTS `digital_id_cards` (
   `id` int NOT NULL AUTO_INCREMENT,
   `employee_id` int NOT NULL,
   `qr_token` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
@@ -76,8 +74,7 @@ CREATE TABLE `digital_id_cards` (
   CONSTRAINT `digital_id_cards_ibfk_2` FOREIGN KEY (`revoked_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-DROP TABLE IF EXISTS `employees`;
-CREATE TABLE `employees` (
+CREATE TABLE IF NOT EXISTS `employees` (
   `id` int NOT NULL AUTO_INCREMENT,
   `user_id` int NOT NULL,
   `organisation_id` int NOT NULL,
@@ -115,8 +112,7 @@ CREATE TABLE `employees` (
   CONSTRAINT `fk_photo_approved_by` FOREIGN KEY (`photo_approved_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-DROP TABLE IF EXISTS `entra_sync`;
-CREATE TABLE `entra_sync` (
+CREATE TABLE IF NOT EXISTS `entra_sync` (
   `id` int NOT NULL AUTO_INCREMENT,
   `employee_id` int NOT NULL,
   `organisation_id` int NOT NULL,
@@ -135,8 +131,7 @@ CREATE TABLE `entra_sync` (
   CONSTRAINT `entra_sync_ibfk_2` FOREIGN KEY (`organisation_id`) REFERENCES `organisations` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-DROP TABLE IF EXISTS `microsoft_365_sync_log`;
-CREATE TABLE `microsoft_365_sync_log` (
+CREATE TABLE IF NOT EXISTS `microsoft_365_sync_log` (
   `id` int NOT NULL AUTO_INCREMENT,
   `organisation_id` int NOT NULL,
   `sync_type` enum('check_in','session','attendance_report') COLLATE utf8mb4_unicode_ci NOT NULL,
@@ -154,8 +149,7 @@ CREATE TABLE `microsoft_365_sync_log` (
   CONSTRAINT `microsoft_365_sync_log_ibfk_1` FOREIGN KEY (`organisation_id`) REFERENCES `organisations` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-DROP TABLE IF EXISTS `organisation_settings`;
-CREATE TABLE `organisation_settings` (
+CREATE TABLE IF NOT EXISTS `organisation_settings` (
   `id` int NOT NULL AUTO_INCREMENT,
   `organisation_id` int NOT NULL,
   `setting_key` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
@@ -169,8 +163,7 @@ CREATE TABLE `organisation_settings` (
   CONSTRAINT `organisation_settings_ibfk_1` FOREIGN KEY (`organisation_id`) REFERENCES `organisations` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-DROP TABLE IF EXISTS `organisational_unit_members`;
-CREATE TABLE `organisational_unit_members` (
+CREATE TABLE IF NOT EXISTS `organisational_unit_members` (
   `id` int NOT NULL AUTO_INCREMENT,
   `unit_id` int NOT NULL,
   `user_id` int NOT NULL,
@@ -184,8 +177,7 @@ CREATE TABLE `organisational_unit_members` (
   CONSTRAINT `organisational_unit_members_ibfk_2` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-DROP TABLE IF EXISTS `organisational_units`;
-CREATE TABLE `organisational_units` (
+CREATE TABLE IF NOT EXISTS `organisational_units` (
   `id` int NOT NULL AUTO_INCREMENT,
   `organisation_id` int NOT NULL,
   `name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
@@ -207,8 +199,7 @@ CREATE TABLE `organisational_units` (
   CONSTRAINT `organisational_units_ibfk_4` FOREIGN KEY (`manager_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-DROP TABLE IF EXISTS `organisations`;
-CREATE TABLE `organisations` (
+CREATE TABLE IF NOT EXISTS `organisations` (
   `id` int NOT NULL AUTO_INCREMENT,
   `name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
   `contract_number_prefix` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'Custom prefix for auto-generated contract numbers (e.g. SCC-)',
@@ -256,8 +247,7 @@ CREATE TABLE `organisations` (
   KEY `idx_company_reg` (`company_registration_number`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-DROP TABLE IF EXISTS `people`;
-CREATE TABLE `people` (
+CREATE TABLE IF NOT EXISTS `people` (
   `id` int NOT NULL AUTO_INCREMENT,
   `organisation_id` int NOT NULL,
   `person_type` enum('staff','person_we_support') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'staff',
@@ -286,8 +276,7 @@ CREATE TABLE `people` (
   CONSTRAINT `people_ibfk_2` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-DROP TABLE IF EXISTS `person_organisational_units`;
-CREATE TABLE `person_organisational_units` (
+CREATE TABLE IF NOT EXISTS `person_organisational_units` (
   `id` int NOT NULL AUTO_INCREMENT,
   `person_id` int NOT NULL,
   `organisational_unit_id` int NOT NULL,
@@ -306,8 +295,7 @@ CREATE TABLE `person_organisational_units` (
   CONSTRAINT `person_organisational_units_ibfk_2` FOREIGN KEY (`organisational_unit_id`) REFERENCES `organisational_units` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-DROP TABLE IF EXISTS `roles`;
-CREATE TABLE `roles` (
+CREATE TABLE IF NOT EXISTS `roles` (
   `id` int NOT NULL AUTO_INCREMENT,
   `name` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
   `description` text COLLATE utf8mb4_unicode_ci,
@@ -316,8 +304,7 @@ CREATE TABLE `roles` (
   UNIQUE KEY `name` (`name`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-DROP TABLE IF EXISTS `staff_profiles`;
-CREATE TABLE `staff_profiles` (
+CREATE TABLE IF NOT EXISTS `staff_profiles` (
   `id` int NOT NULL AUTO_INCREMENT,
   `person_id` int NOT NULL,
   `job_title` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
@@ -336,8 +323,7 @@ CREATE TABLE `staff_profiles` (
   CONSTRAINT `staff_profiles_ibfk_2` FOREIGN KEY (`line_manager_id`) REFERENCES `people` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-DROP TABLE IF EXISTS `user_roles`;
-CREATE TABLE `user_roles` (
+CREATE TABLE IF NOT EXISTS `user_roles` (
   `id` int NOT NULL AUTO_INCREMENT,
   `user_id` int NOT NULL,
   `role_id` int NOT NULL,
@@ -353,8 +339,7 @@ CREATE TABLE `user_roles` (
   CONSTRAINT `user_roles_ibfk_3` FOREIGN KEY (`assigned_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-DROP TABLE IF EXISTS `users`;
-CREATE TABLE `users` (
+CREATE TABLE IF NOT EXISTS `users` (
   `id` int NOT NULL AUTO_INCREMENT,
   `organisation_id` int DEFAULT NULL,
   `email` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
@@ -376,8 +361,7 @@ CREATE TABLE `users` (
   CONSTRAINT `users_ibfk_1` FOREIGN KEY (`organisation_id`) REFERENCES `organisations` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-DROP TABLE IF EXISTS `verification_logs`;
-CREATE TABLE `verification_logs` (
+CREATE TABLE IF NOT EXISTS `verification_logs` (
   `id` int NOT NULL AUTO_INCREMENT,
   `id_card_id` int DEFAULT NULL,
   `employee_id` int NOT NULL,

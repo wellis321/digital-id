@@ -1,5 +1,7 @@
 # Deployment Guide for Hostinger
 
+> **A new real installation is set up by script:** follow "A real installation" in `CLAUDE.md`. The hand steps below are older.
+
 ## Prerequisites
 
 1. **Database Setup** - Create database and user in Hostinger control panel

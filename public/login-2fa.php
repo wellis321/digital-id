@@ -26,7 +26,7 @@ include dirname(__DIR__) . '/includes/header.php';
 ?>
 <div class="card" style="max-width:480px;margin:2rem auto">
     <h1>One more step</h1>
-    <p>Your password was right. Enter the 6-digit code from your authenticator app. If you have lost your phone, enter one of your recovery codes instead (each works once).</p>
+    <p>Almost there. Enter the 6-digit code from your authenticator app. If you have lost your phone, enter one of your recovery codes instead (each works once).</p>
     <?php if ($error): ?><div class="alert alert-error" role="alert"><?= htmlspecialchars($error) ?></div><?php endif; ?>
     <form method="POST" autocomplete="off"><?= CSRF::tokenField() ?>
         <div class="form-group"><label for="code">Code</label><input type="text" id="code" name="code" inputmode="numeric" autocomplete="one-time-code" required autofocus maxlength="14"></div>

@@ -22,7 +22,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'reset
         $uid = (int) ($_POST['user_id'] ?? 0);
         $q = $db->prepare('SELECT id, email, organisation_id FROM users WHERE id = ?'); $q->execute([$uid]); $u = $q->fetch();
         if (!$u || (!$isSuper && (int) $u['organisation_id'] !== $orgId)) { $error = 'That person was not found.'; }
-        else { TwoFactor::reset($uid); error_log('two-step reset for user ' . $uid . ' by user ' . Auth::getUserId()); $success = 'Two-step sign-in was reset for ' . $u['email'] . '. They sign in with their password and can set it up again from their own Two-step sign-in page.'; }
+        else { TwoFactor::reset($uid); error_log('two-step reset for user ' . $uid . ' by user ' . Auth::getUserId()); $success = 'Two-step sign-in was reset for ' . $u['email'] . '. They sign in as before and can set it up again from their own Two-step sign-in page.'; }
     }
 }
 $sql = 'SELECT u.id, u.email, u.first_name, u.last_name, s.totp_enabled_at FROM users u JOIN user_security s ON s.user_id = u.id WHERE s.totp_enabled_at IS NOT NULL' . ($isSuper ? '' : ' AND u.organisation_id = ?') . ' ORDER BY u.last_name, u.first_name';
@@ -37,11 +37,11 @@ include dirname(__DIR__, 2) . '/includes/header.php';
         <?php $level = TwoFactor::requirement($orgId); foreach (TwoFactor::LEVELS as $k => $label): ?>
         <div class="form-group"><label><input type="radio" name="level" value="<?= htmlspecialchars($k) ?>"<?= $level === $k ? ' checked' : '' ?>> <?= htmlspecialchars($label) ?></label></div>
         <?php endforeach; ?>
-        <p class="small">Someone it applies to is taken to set it up the next time they use Digital ID, and cannot open anything else until they have. It applies to you too, straight away: have your phone to hand. People who sign in with Microsoft follow your Microsoft settings; the shared demonstration accounts are exempt.</p>
+        <p class="small">Someone it applies to is taken to set it up the next time they use Digital ID, and cannot open anything else until they have. It applies to you too, straight away: have your phone to hand. A second step done in Care Core counts.<?= Features::on($orgId, 'microsoft') ? ' People who sign in with Microsoft follow your Microsoft settings.' : '' ?><?= DEMO_MODE ? ' The shared demonstration accounts are exempt.' : '' ?></p>
         <button class="btn btn-primary" type="submit">Save</button>
     </form>
     <h2 style="margin-top:2rem">Who has it on</h2>
-    <p>People who have switched on two-step sign-in. If someone has lost their phone <em>and</em> their recovery codes, reset it here: they sign in with their password and can set it up again. Make sure you know who is asking: a reset is the way round the second step.</p>
+    <p>People who have switched on two-step sign-in. If someone has lost their phone <em>and</em> their recovery codes, reset it here: they sign in as before and can set it up again. Make sure you know who is asking: a reset is the way round the second step.</p>
     <?php if ($error): ?><div class="alert alert-error" role="alert"><?= htmlspecialchars($error) ?></div><?php endif; ?>
     <?php if ($success): ?><div class="alert alert-success" role="status"><?= htmlspecialchars($success) ?></div><?php endif; ?>
     <?php if (!$rows): ?><p>Nobody has switched it on yet. People do that from <strong>Two-step sign-in</strong> in the menu.</p><?php else: ?>
