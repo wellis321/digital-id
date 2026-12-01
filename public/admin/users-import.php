@@ -75,8 +75,8 @@ include dirname(__DIR__, 2) . '/includes/header.php';
 
 <div class="card">
     <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 2rem;">
-        <a href="<?php echo url('admin/users.php'); ?>" style="color: #4a5a5c;">
-            <i class="fas fa-arrow-left"></i>
+        <a href="<?php echo url('admin/users.php'); ?>" style="color: #4a5a5c;" aria-label="Back to users" class="icon-link">
+            <i class="fas fa-arrow-left" aria-hidden="true"></i>
         </a>
         <div>
             <h1>Import Users</h1>
@@ -94,7 +94,7 @@ include dirname(__DIR__, 2) . '/includes/header.php';
     
     <?php if (!empty($warnings)): ?>
         <div style="background-color: #f7f1e1; border-left: 4px solid #8a5a00; padding: 1rem; border-radius: 0; margin-bottom: 2rem;">
-            <h4 style="margin-top: 0; color: #6b4500; font-size: 1rem;">Import Warnings</h4>
+            <h2 style="margin-top: 0; color: #6b4500; font-size: 1rem;">Import Warnings</h2>
             <ul style="margin: 0.5rem 0 0; padding-left: 1.5rem; color: #6b4500; font-size: 0.875rem;">
                 <?php foreach ($warnings as $warning): ?>
                     <li><?php echo htmlspecialchars($warning); ?></li>
@@ -105,7 +105,7 @@ include dirname(__DIR__, 2) . '/includes/header.php';
     
     <!-- Info Box -->
     <div style="background-color: #f4f6f5; border-left: 4px solid #0e5f5a; padding: 1rem; border-radius: 0; margin-bottom: 2rem;">
-        <h4 style="margin-top: 0; color: #0e5f5a; font-size: 1rem;">Bulk User Import</h4>
+        <h2 style="margin-top: 0; color: #0e5f5a; font-size: 1rem;">Bulk User Import</h2>
         <p style="margin: 0.5rem 0 0; color: #0e5f5a; font-size: 0.875rem;">
             Import users from CSV or JSON files exported from Microsoft Entra ID, recruitment systems, or HR databases. 
             Users can be created with temporary passwords that they'll need to change on first login.
@@ -160,7 +160,7 @@ include dirname(__DIR__, 2) . '/includes/header.php';
         <!-- Format Guide -->
         <div style="background-color: #f6f5f1; border: 1px solid #dcd8cd; border-radius: 0; padding: 1.5rem; margin-bottom: 2rem;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
-                <h3 style="margin: 0; font-size: 1rem; font-weight: 600; color: #0d2b2e;">File Format Guide</h3>
+                <h2 style="margin: 0; font-size: 1rem; font-weight: 600; color: #0d2b2e;">File Format Guide</h2>
                 <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
                     <a href="<?php echo url('api/download-example.php?type=users&format=csv'); ?>" class="btn btn-secondary" style="font-size: 0.875rem; padding: 0.375rem 0.75rem;" download>
                         <i class="fas fa-download"></i> Example CSV
@@ -172,9 +172,9 @@ include dirname(__DIR__, 2) . '/includes/header.php';
             </div>
             
             <div style="border-top: 1px solid #dcd8cd; padding-top: 1rem; margin-top: 1rem;">
-                <h4 style="margin-top: 0; font-size: 0.875rem; font-weight: 600; color: #0d2b2e; margin-bottom: 0.5rem;">
+                <h3 style="margin-top: 0; font-size: 0.875rem; font-weight: 600; color: #0d2b2e; margin-bottom: 0.5rem;">
                     <i class="fas fa-file-csv" style="margin-right: 0.5rem;"></i>CSV Format
-                </h4>
+                </h3>
                 <p style="font-size: 0.75rem; color: #4a5a5c; margin-bottom: 0.5rem;">
                     Required columns: <code style="background-color: #f6f5f1; padding: 0.125rem 0.25rem; border-radius: 0;">email</code> (required), 
                     <code style="background-color: #f6f5f1; padding: 0.125rem 0.25rem; border-radius: 0;">first_name</code> (required), 
@@ -184,22 +184,22 @@ include dirname(__DIR__, 2) . '/includes/header.php';
                     Optional columns: <code style="background-color: #f6f5f1; padding: 0.125rem 0.25rem; border-radius: 0;">employee_reference</code>, 
                     <code style="background-color: #f6f5f1; padding: 0.125rem 0.25rem; border-radius: 0;">password</code> (if not provided, temporary password will be generated)
                 </p>
-                <pre style="font-size: 0.75rem; color: #4a5a5c; overflow-x: auto; margin: 0.5rem 0 0; background-color: #ffffff; padding: 0.75rem; border: 1px solid #dcd8cd; border-radius: 0;"><code>email,first_name,last_name,employee_reference
+                <pre tabindex="0" style="font-size: 0.75rem; color: #4a5a5c; overflow-x: auto; margin: 0.5rem 0 0; background-color: #ffffff; padding: 0.75rem; border: 1px solid #dcd8cd; border-radius: 0;"><code>email,first_name,last_name,employee_reference
 john.doe@example.com,John,Doe,EMP001
 jane.smith@example.com,Jane,Smith,EMP002
 bob.jones@example.com,Bob,Jones,EMP003</code></pre>
             </div>
             
             <div style="border-top: 1px solid #dcd8cd; padding-top: 1rem; margin-top: 1rem;">
-                <h4 style="margin-top: 0; font-size: 0.875rem; font-weight: 600; color: #0d2b2e; margin-bottom: 0.5rem;">
+                <h3 style="margin-top: 0; font-size: 0.875rem; font-weight: 600; color: #0d2b2e; margin-bottom: 0.5rem;">
                     <i class="fas fa-file-code" style="margin-right: 0.5rem;"></i>JSON Format
-                </h4>
+                </h3>
                 <p style="font-size: 0.75rem; color: #4a5a5c; margin-bottom: 0.5rem;">
                     Array of user objects with required fields: <code style="background-color: #f6f5f1; padding: 0.125rem 0.25rem; border-radius: 0;">email</code>, 
                     <code style="background-color: #f6f5f1; padding: 0.125rem 0.25rem; border-radius: 0;">first_name</code>, 
                     <code style="background-color: #f6f5f1; padding: 0.125rem 0.25rem; border-radius: 0;">last_name</code>
                 </p>
-                <pre style="font-size: 0.7rem; color: #4a5a5c; overflow-x: auto; margin: 0.5rem 0 0; background-color: #ffffff; padding: 0.75rem; border: 1px solid #dcd8cd; border-radius: 0; max-height: 200px; overflow-y: auto;"><code>{
+                <pre tabindex="0" style="font-size: 0.7rem; color: #4a5a5c; overflow-x: auto; margin: 0.5rem 0 0; background-color: #ffffff; padding: 0.75rem; border: 1px solid #dcd8cd; border-radius: 0; max-height: 200px; overflow-y: auto;"><code>{
   "users": [
     {
       "email": "john.doe@example.com",

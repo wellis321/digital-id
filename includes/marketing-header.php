@@ -3,7 +3,7 @@
 ?>
 <header class="dh-head">
     <div class="dh-head__in">
-        <a href="<?php echo url('index.php'); ?>" class="dh-logo">
+        <a href="<?php echo url('index.php'); ?>" class="dh-logo" aria-label="Digital ID home">
             <img src="<?php echo url('assets/images/300-high-digitalID-logo.png'); ?>" alt="" width="36" height="36">
             <span><?php echo htmlspecialchars(APP_NAME); ?></span>
         </a>

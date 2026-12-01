@@ -20,7 +20,7 @@ def check(c, what):
 
 # every page in public/ must be one or the other
 REAL = {'403.php', '404.php', '500.php', 'care-core-login.php', 'check-in.php', 'check-in-qr.php', 'entra-login.php', 'id-card.php', 'index.php', 'install.php', 'login.php',
-        'login-2fa.php', 'login-link.php', 'logout.php', 'photo-guidelines.php', 'privacy-policy.php', 'pwa-install-prompt.php', 'router.php', 'terms-of-service.php',
+        'login-2fa.php', 'login-link.php', 'logout.php', 'photo-guidelines.php', 'privacy-policy.php', 'security.php', 'pwa-install-prompt.php', 'router.php', 'terms-of-service.php',
         'two-step.php', 'upload-photo.php', 'verify.php', 'verify-email.php', 'view-image.php'}
 demo_only = set(re.findall(r"'([a-z0-9-]+\.php)'", open(ROOT + '/includes/real_site.php').read().split('const DEMO_ONLY_PAGES')[1].split('];')[0]))
 pages = {os.path.basename(p) for p in glob.glob(ROOT + '/public/*.php')}

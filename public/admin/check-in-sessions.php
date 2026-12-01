@@ -93,7 +93,7 @@ include dirname(__DIR__, 2) . '/includes/header.php';
     <?php if (!empty($activeSessions)): ?>
         <h2>Active Sessions</h2>
         <div class="table-responsive">
-            <table class="data-table">
+            <div class="table-wrap" tabindex="0" role="region" aria-label="Active sessions"><table class="data-table">
                 <thead>
                     <tr>
                         <th>Session Name</th>
@@ -134,7 +134,7 @@ include dirname(__DIR__, 2) . '/includes/header.php';
                         </tr>
                     <?php endforeach; ?>
                 </tbody>
-            </table>
+            </table></div>
         </div>
     <?php endif; ?>
     
@@ -143,7 +143,7 @@ include dirname(__DIR__, 2) . '/includes/header.php';
         <p>No check-in sessions found. Create your first session to get started.</p>
     <?php else: ?>
         <div class="table-responsive">
-            <table class="data-table">
+            <div class="table-wrap" tabindex="0" role="region" aria-label="All sessions"><table class="data-table">
                 <thead>
                     <tr>
                         <th>Session Name</th>
@@ -186,7 +186,7 @@ include dirname(__DIR__, 2) . '/includes/header.php';
                         </tr>
                     <?php endforeach; ?>
                 </tbody>
-            </table>
+            </table></div>
         </div>
     <?php endif; ?>
 </div>

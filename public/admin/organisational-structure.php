@@ -66,7 +66,7 @@ include dirname(__DIR__, 2) . '/includes/header.php';
     
     <!-- Info Box -->
     <div style="background-color: #f4f6f5; border-left: 4px solid #0e5f5a; padding: 1rem; border-radius: 0; margin-bottom: 2rem;">
-        <h4 style="margin-top: 0; color: #0a4440; font-size: 1rem;">About Organisational Structure</h4>
+        <h2 style="margin-top: 0; color: #0a4440; font-size: 1rem;">About Organisational Structure</h2>
         <p style="margin: 0; color: #0a4440; font-size: 0.875rem;">
             Define your organisation's hierarchy however you like. Create teams, departments, areas, regions, or any structure that fits your needs.
             You can have flat teams or nested hierarchies - it's completely flexible.

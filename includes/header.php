@@ -242,24 +242,7 @@
 </head>
 <body>
     <!-- Skip to main content link for keyboard navigation -->
-    <a href="#main-content" class="skip-link" style="position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden;">Skip to main content</a>
-    <style>
-        .skip-link:focus {
-            position: fixed;
-            top: 1rem;
-            left: 1rem;
-            z-index: 10000;
-            padding: 0.75rem 1.5rem;
-            background: #0e5f5a;
-            color: white;
-            text-decoration: none;
-            border-radius: 0;
-            font-weight: 600;
-            width: auto;
-            height: auto;
-            overflow: visible;
-        }
-    </style>
+    <a href="#main-content" class="skip-link">Skip to main content</a>
     <?php echo demo_banner_html(); ?>
     <?php if (!empty($marketing)): include __DIR__ . '/marketing-header.php'; else: ?>
     <header>

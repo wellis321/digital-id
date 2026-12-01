@@ -301,9 +301,9 @@ include dirname(__DIR__, 2) . '/includes/header.php';
                         
                         <!-- Employee Info and Actions -->
                         <div>
-                            <h3 style="margin-top: 0; color: #0d2b2e;">
+                            <h2 style="margin-top: 0; color: #0d2b2e;">
                                 <?php echo htmlspecialchars($emp['first_name'] . ' ' . $emp['last_name']); ?>
-                            </h3>
+                            </h2>
                             <p style="color: #4a5a5c; margin: 0.25rem 0;">
                                 <i class="fas fa-envelope"></i> <?php echo htmlspecialchars($emp['email']); ?>
                             </p>

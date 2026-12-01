@@ -52,7 +52,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
                 if ($imageInfo[0] < 300 || $imageInfo[1] < 300) {
                     $error = 'Image is too small. Please use a photo that is at least 300x300 pixels.';
                 } else {
-                    if (move_uploaded_file($_FILES['photo']['tmp_name'], $filePath)) {
+                    if (ImageAccess::save($_FILES['photo']['tmp_name'], $filePath, $imageInfo)) {
                         // Update employee record with pending photo
                         $db = getDbConnection();
                         $stmt = $db->prepare("
@@ -112,9 +112,9 @@ include INCLUDES_PATH . '/header.php';
     <!-- Current Photo Status -->
     <?php if ($employee['photo_path'] && file_exists(dirname(__DIR__) . '/' . $employee['photo_path']) && ($currentPhotoStatus === 'approved' || $currentPhotoStatus === 'none')): ?>
         <div style="background: #e6f1ef; border-left: 4px solid #1f6b45; padding: 1.5rem; border-radius: 0; margin-bottom: 2rem;">
-            <h3 style="margin-top: 0; color: #174f33; display: flex; align-items: center; gap: 0.75rem;">
+            <h2 style="margin-top: 0; color: #174f33; display: flex; align-items: center; gap: 0.75rem;">
                 <i class="fas fa-check-circle"></i> Current Approved Photo
-            </h3>
+            </h2>
             <div style="display: flex; gap: 1.5rem; align-items: start; margin-top: 1rem;">
                 <img src="<?php echo htmlspecialchars(url('view-image.php?path=' . urlencode($employee['photo_path']))); ?>" 
                      alt="Current Photo" 
@@ -133,9 +133,9 @@ include INCLUDES_PATH . '/header.php';
         </div>
     <?php elseif ($currentPhotoStatus === 'pending'): ?>
         <div style="background: #f7f1e1; border-left: 4px solid #6b4500; padding: 1.5rem; border-radius: 0; margin-bottom: 2rem;">
-            <h3 style="margin-top: 0; color: #6b4500; display: flex; align-items: center; gap: 0.75rem;">
+            <h2 style="margin-top: 0; color: #6b4500; display: flex; align-items: center; gap: 0.75rem;">
                 <i class="fas fa-clock"></i> Photo Pending Approval
-            </h3>
+            </h2>
             <?php 
             $pendingPhotoPath = $employee['photo_pending_path'] ?? null;
             $pendingPhotoExists = $pendingPhotoPath && file_exists(dirname(__DIR__) . '/' . $pendingPhotoPath);
@@ -162,9 +162,9 @@ include INCLUDES_PATH . '/header.php';
         </div>
     <?php elseif ($currentPhotoStatus === 'rejected'): ?>
         <div style="background: #f8eceb; border-left: 4px solid #a3322b; padding: 1.5rem; border-radius: 0; margin-bottom: 2rem;">
-            <h3 style="margin-top: 0; color: #7d2520; display: flex; align-items: center; gap: 0.75rem;">
+            <h2 style="margin-top: 0; color: #7d2520; display: flex; align-items: center; gap: 0.75rem;">
                 <i class="fas fa-times-circle"></i> Photo Rejected
-            </h3>
+            </h2>
             <?php if (!empty($employee['photo_rejection_reason'])): ?>
                 <div style="background: white; padding: 1rem; border-radius: 0; margin-top: 1rem;">
                     <p style="margin: 0 0 0.5rem 0; color: #7d2520; font-weight: 600;">Reason:</p>
@@ -178,9 +178,9 @@ include INCLUDES_PATH . '/header.php';
         </div>
     <?php else: ?>
         <div style="background: #f6f5f1; border-left: 4px solid #4a5a5c; padding: 1.5rem; border-radius: 0; margin-bottom: 2rem;">
-            <h3 style="margin-top: 0; color: #2f484b;">
+            <h2 style="margin-top: 0; color: #2f484b;">
                 <i class="fas fa-user-circle"></i> No Photo Uploaded
-            </h3>
+            </h2>
             <p style="color: #4a5a5c; margin: 0;">
                 Upload a photo to be displayed on your digital ID card. Your photo must be approved by an administrator before it appears on your card.
             </p>

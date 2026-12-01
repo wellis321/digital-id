@@ -59,7 +59,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
                 } elseif ($imageInfo[0] > 2000 || $imageInfo[1] > 2000) {
                     $error = 'Image is too large. Please use a logo that is no more than 2000x2000 pixels.';
                 } else {
-                    if (move_uploaded_file($_FILES['logo']['tmp_name'], $filePath)) {
+                    if (ImageAccess::save($_FILES['logo']['tmp_name'], $filePath, $imageInfo)) {
                         // Delete old logo if exists
                         if ($org['logo_path'] && file_exists(dirname(__DIR__, 2) . '/' . $org['logo_path'])) {
                             @unlink(dirname(__DIR__, 2) . '/' . $org['logo_path']);
@@ -159,7 +159,7 @@ include dirname(__DIR__, 2) . '/includes/header.php';
 
 <div class="container">
     <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 2rem;">
-        <a href="<?php echo url('admin/organisational-structure.php'); ?>" style="color: #4a5a5c;" aria-label="Back to organisational structure">
+        <a href="<?php echo url('admin/organisational-structure.php'); ?>" style="color: #4a5a5c;" aria-label="Back to organisational structure" class="icon-link">
             <i class="fas fa-arrow-left" aria-hidden="true"></i>
         </a>
         <div style="flex: 1;">
@@ -178,9 +178,9 @@ include dirname(__DIR__, 2) . '/includes/header.php';
     </div>
     
     <div style="background-color: #f4f6f5; border-left: 4px solid #0e5f5a; padding: 1.5rem; margin-bottom: 2rem; border-radius: 0;">
-        <h3 style="margin-top: 0; color: #0a4440;">
+        <h2 style="margin-top: 0; color: #0a4440;">
             <i class="fas fa-info-circle"></i> About Display References
-        </h3>
+        </h2>
         <p style="color: #0a4440; margin-bottom: 0.5rem;">
             <strong>Employee Numbers</strong> come from your HR or payroll system and are used internally. They are not displayed on digital ID cards.
         </p>

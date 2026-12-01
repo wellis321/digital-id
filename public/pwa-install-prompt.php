@@ -4,7 +4,7 @@
  * Shows instructions for installing the app to home screen
  */
 ?>
-<div id="pwa-install-prompt" class="pwa-install-prompt" style="display: none;">
+<div id="pwa-install-prompt" class="pwa-install-prompt" role="region" aria-label="Add Digital ID to your phone" style="display: none;">
     <div class="pwa-install-content">
         <button id="pwa-install-close" class="pwa-install-close" aria-label="Close">
             <i class="fas fa-times"></i>
@@ -51,8 +51,8 @@
     background: #f6f5f1;
     border: none;
     border-radius: 0;
-    width: 32px;
-    height: 32px;
+    width: 44px;
+    height: 44px;
     cursor: pointer;
     display: flex;
     align-items: center;

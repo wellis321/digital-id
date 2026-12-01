@@ -223,7 +223,7 @@ include dirname(__DIR__, 2) . '/includes/header.php';
     <?php if (empty($employees)): ?>
         <p>No employees found.</p>
     <?php else: ?>
-        <table style="width: 100%; border-collapse: collapse;">
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Employees"><table style="width: 100%; border-collapse: collapse;">
             <thead>
                 <tr style="border-bottom: 2px solid #dcd8cd;">
                     <th style="padding: 0.75rem; text-align: left;">Name</th>
@@ -287,7 +287,7 @@ include dirname(__DIR__, 2) . '/includes/header.php';
                     </tr>
                 <?php endforeach; ?>
             </tbody>
-        </table>
+        </table></div>
     <?php endif; ?>
 </div>
 

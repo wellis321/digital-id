@@ -6,6 +6,7 @@
                 <ul>
                     <li><a href="<?php echo url('privacy-policy.php'); ?>">Privacy</a></li>
                     <li><a href="<?php echo url('terms-of-service.php'); ?>">Terms</a></li>
+                    <li><a href="<?php echo url('security.php'); ?>">Security</a></li>
                     <li><a href="<?php echo url('install.php'); ?>">Add to your phone</a></li>
                 </ul>
             </nav>

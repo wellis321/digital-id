@@ -145,7 +145,7 @@ include dirname(__DIR__, 2) . '/includes/header.php';
     <?php if (empty($organisations)): ?>
         <p>No organisations found.</p>
     <?php else: ?>
-        <table style="width: 100%; border-collapse: collapse;">
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Organisations"><table style="width: 100%; border-collapse: collapse;">
             <thead>
                 <tr style="border-bottom: 2px solid #dcd8cd;">
                     <th style="padding: 0.75rem; text-align: left;">Name</th>
@@ -189,7 +189,7 @@ include dirname(__DIR__, 2) . '/includes/header.php';
                     </tr>
                 <?php endforeach; ?>
             </tbody>
-        </table>
+        </table></div>
     <?php endif; ?>
 </div>
 
@@ -317,7 +317,7 @@ document.getElementById('adminModal').addEventListener('click', function(e) {
                 <?php if (empty($orgUsers)): ?>
                     <p>No organisation administrators found for this organisation.</p>
                 <?php else: ?>
-                    <table style="width: 100%; border-collapse: collapse; margin-top: 1rem;">
+                    <div class="table-wrap" tabindex="0" role="region" aria-label="Organisation details"><table style="width: 100%; border-collapse: collapse; margin-top: 1rem;">
                         <thead>
                             <tr style="border-bottom: 2px solid #dcd8cd;">
                                 <th style="padding: 0.75rem; text-align: left;">Name</th>
@@ -356,7 +356,7 @@ document.getElementById('adminModal').addEventListener('click', function(e) {
                                 </tr>
                             <?php endforeach; ?>
                         </tbody>
-                    </table>
+                    </table></div>
                 <?php endif; ?>
         <?php
             endif;

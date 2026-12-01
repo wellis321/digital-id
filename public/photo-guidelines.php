@@ -24,7 +24,7 @@ include INCLUDES_PATH . '/header.php';
                 <div style="color: #0e5f5a; font-size: 2rem; margin-bottom: 0.75rem;">
                     <i class="fas fa-check-circle"></i>
                 </div>
-                <h3 style="margin: 0 0 0.5rem 0; color: #0d2b2e; font-size: 1.125rem;">Good Lighting</h3>
+                <h2 style="margin: 0 0 0.5rem 0; color: #0d2b2e; font-size: 1.125rem;">Good Lighting</h2>
                 <p style="margin: 0; color: #4a5a5c; font-size: 0.9375rem;">
                     Use natural or even lighting. Face the light source directly. Avoid shadows on your face or background.
                 </p>

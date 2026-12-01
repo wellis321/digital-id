@@ -334,7 +334,7 @@ include dirname(__DIR__, 2) . '/includes/header.php';
             </div>
         <?php else: ?>
             <div style="overflow-x: auto;">
-                <table class="data-table" style="width: 100%; border-collapse: collapse;">
+                <div class="table-wrap" tabindex="0" role="region" aria-label="Card checks"><table class="data-table" style="width: 100%; border-collapse: collapse;">
                     <thead>
                         <tr style="background: #f6f5f1; border-bottom: 2px solid #dcd8cd;">
                             <th style="padding: 0.75rem; text-align: left; font-weight: 600;">Date/Time</th>
@@ -443,7 +443,7 @@ include dirname(__DIR__, 2) . '/includes/header.php';
                             </tr>
                         <?php endforeach; ?>
                     </tbody>
-                </table>
+                </table></div>
             </div>
             
             <!-- Pagination -->

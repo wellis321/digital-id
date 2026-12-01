@@ -1,5 +1,6 @@
 <?php
 require_once dirname(__DIR__) . '/config/config.php';
+if (!DEMO_MODE) { require INCLUDES_PATH . '/security_real.php'; exit; }   // a real installation gets the plain description
 
 $pageTitle = 'Security & How It Works';
 include INCLUDES_PATH . '/header.php';
@@ -739,7 +740,7 @@ include INCLUDES_PATH . '/header.php';
             </p>
         </div>
         
-        <table class="comparison-table">
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Comparison of ways to check an identity"><table class="comparison-table">
             <thead>
                 <tr>
                     <th>Feature</th>
@@ -784,7 +785,7 @@ include INCLUDES_PATH . '/header.php';
                     <td>Employee verification (like company ID badge)</td>
                 </tr>
             </tbody>
-        </table>
+        </table></div>
         
         <div class="highlight-box" style="max-width: 900px; margin: 2rem auto 4rem; border: 2px solid #0e5f5a; border-left: 4px solid #0e5f5a;">
             <h3 style="margin-top: 0; color: #0a4440; font-size: 1.25rem; margin-bottom: 1rem;">

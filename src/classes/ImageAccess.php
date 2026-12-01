@@ -73,4 +73,38 @@ class ImageAccess
     {
         return Auth::isLoggedIn() && (RBAC::isAdmin() || (int) Auth::getUserId() === $ownerUserId);
     }
+
+    /**
+     * Save an uploaded picture by drawing it again, so that nothing hidden comes with it (a phone writes where and when a photograph was taken, and sometimes the
+     * phone's name, into the file). A phone photograph's "which way up" note is applied first. Large pictures are made smaller (longest side $maxSide).
+     * @param array|false $imageInfo what getimagesize() said about $tmp (the type is trusted from the file's content, never its name)
+     */
+    public static function save(string $tmp, string $dest, $imageInfo, int $maxSide = 1600): bool
+    {
+        if (!is_uploaded_file($tmp)) return false;
+        return self::redraw($tmp, $dest, $imageInfo, $maxSide);
+    }
+
+    /** The same without the "was it uploaded" check, so that it can be tested. */
+    public static function redraw(string $tmp, string $dest, $imageInfo, int $maxSide = 1600): bool
+    {
+        if (!$imageInfo || !in_array($imageInfo[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG], true) || !function_exists('imagecreatefromstring')) return false;
+        [$w, $h] = $imageInfo;
+        if ($w < 1 || $h < 1 || $w * $h > 30_000_000) return false;
+        $img = @imagecreatefromstring((string) file_get_contents($tmp));
+        if (!$img) return false;
+        if ($imageInfo[2] === IMAGETYPE_JPEG && function_exists('exif_read_data')) {
+            $turn = [3 => 180, 6 => -90, 8 => 90][(int) (@exif_read_data($tmp)['Orientation'] ?? 1)] ?? 0;
+            if ($turn && ($r = imagerotate($img, $turn, 0))) { $img = $r; $w = imagesx($img); $h = imagesy($img); }
+        }
+        if (max($w, $h) > $maxSide) {
+            $k = $maxSide / max($w, $h); $nw = max(1, (int) round($w * $k)); $nh = max(1, (int) round($h * $k));
+            $s = imagecreatetruecolor($nw, $nh); imagealphablending($s, false); imagesavealpha($s, true);
+            imagecopyresampled($s, $img, 0, 0, 0, 0, $nw, $nh, $w, $h); $img = $s;
+        }
+        imagepalettetotruecolor($img); imagealphablending($img, false); imagesavealpha($img, true);
+        $ok = $imageInfo[2] === IMAGETYPE_JPEG ? imagejpeg($img, $dest, 88) : imagepng($img, $dest, 6);
+        if ($ok) @chmod($dest, 0640);
+        return $ok;
+    }
 }

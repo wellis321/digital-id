@@ -96,7 +96,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (!isset($_POST['action']) || $_POST
                     $filename = 'employee_' . $employeeId . '_' . time() . '.' . $extension;
                     $filePath = $uploadDir . $filename;
                     
-                    if (move_uploaded_file($_FILES['photo']['tmp_name'], $filePath)) {
+                    if (ImageAccess::save($_FILES['photo']['tmp_name'], $filePath, $imageInfo)) {
                         // Delete old approved photo if exists
                         if ($employee['photo_path'] && file_exists(dirname(__DIR__, 2) . '/' . $employee['photo_path'])) {
                             @unlink(dirname(__DIR__, 2) . '/' . $employee['photo_path']);
@@ -169,8 +169,8 @@ include dirname(__DIR__, 2) . '/includes/header.php';
 
 <div class="card">
     <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 2rem;">
-        <a href="<?php echo url('admin/employees.php'); ?>" style="color: #4a5a5c;">
-            <i class="fas fa-arrow-left"></i>
+        <a href="<?php echo url('admin/employees.php'); ?>" style="color: #4a5a5c;" aria-label="Back to employees" class="icon-link">
+            <i class="fas fa-arrow-left" aria-hidden="true"></i>
         </a>
         <div>
             <h1>Edit Employee</h1>
@@ -313,7 +313,7 @@ include dirname(__DIR__, 2) . '/includes/header.php';
         
         <div style="background: #f4f6f5; border-left: 4px solid #0e5f5a; padding: 1rem; border-radius: 0; margin-bottom: 1.5rem;">
             <p style="margin: 0; color: #0a4440; font-size: 0.875rem;">
-                <i class="fas fa-info-circle"></i> <strong>Note:</strong> Employees can upload their own photos through their profile. Use the <a href="<?php echo url('admin/photo-approvals.php'); ?>" style="color: #0284c7; font-weight: 600;">Photo Approvals</a> page to review and approve uploaded photos.
+                <i class="fas fa-info-circle"></i> <strong>Note:</strong> Employees can upload their own photos through their profile. Use the <a href="<?php echo url('admin/photo-approvals.php'); ?>" style="color: #075985; font-weight: 600;">Photo Approvals</a> page to review and approve uploaded photos.
             </p>
         </div>
         
@@ -340,9 +340,9 @@ include dirname(__DIR__, 2) . '/includes/header.php';
             </div>
             
             <div style="background: #f4f6f5; border-left: 4px solid #0e5f5a; padding: 1rem; border-radius: 0; margin-bottom: 1.5rem;">
-                <h4 style="margin: 0 0 0.5rem 0; color: #0e5f5a; font-size: 1rem;">
+                <h2 style="margin: 0 0 0.5rem 0; color: #0e5f5a; font-size: 1rem;">
                     <i class="fas fa-info-circle"></i> ID Card Information
-                </h4>
+                </h2>
                 <p style="margin: 0.25rem 0; color: #0e5f5a; font-size: 0.875rem;">
                     <strong>Issued:</strong> <?php echo uk_time($idCard['issued_at']); ?>
                 </p>
