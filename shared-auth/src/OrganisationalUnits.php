@@ -21,6 +21,10 @@ class OrganisationalUnits {
      * @return array ['success' => bool, 'message' => string, 'id' => int|null]
      */
     public static function create($organisationId, $name, $unitType = null, $parentUnitId = null, $description = null, $managerUserId = null, $metadata = null) {
+        $outside = self::outsideOrganisation($organisationId, $parentUnitId, $managerUserId);
+        if ($outside !== null) {
+            return ['success' => false, 'message' => $outside];
+        }
         $db = getDbConnection();
         
         try {
@@ -146,6 +150,15 @@ class OrganisationalUnits {
      */
     public static function update($unitId, $data) {
         $db = getDbConnection();
+
+        $unit = self::findById($unitId);
+        if (!$unit) {
+            return ['success' => false, 'message' => 'Unit not found.'];
+        }
+        $outside = self::outsideOrganisation($unit['organisation_id'], $data['parent_unit_id'] ?? null, $data['manager_user_id'] ?? null);
+        if ($outside !== null) {
+            return ['success' => false, 'message' => $outside];
+        }
         
         $allowed = ['name', 'description', 'unit_type', 'parent_unit_id', 'manager_user_id', 'metadata', 'display_order', 'is_active'];
         $updates = [];
@@ -224,6 +237,11 @@ class OrganisationalUnits {
      */
     public static function addMember($unitId, $userId, $role = 'member') {
         $db = getDbConnection();
+
+        $unit = self::findById($unitId);
+        if (!$unit || !self::userBelongs($userId, $unit['organisation_id'])) {
+            return ['success' => false, 'message' => 'That person was not found in this organisation.'];
+        }
         
         try {
             $stmt = $db->prepare("
@@ -715,5 +733,26 @@ class OrganisationalUnits {
             'members_skipped' => $skipped,
             'warnings' => $warnings
         ];
+    }
+
+    /** Is this person one of this organisation's? */
+    private static function userBelongs($userId, $organisationId) {
+        $stmt = getDbConnection()->prepare('SELECT 1 FROM users WHERE id = ? AND organisation_id = ?');
+        $stmt->execute([$userId, $organisationId]);
+        return (bool) $stmt->fetchColumn();
+    }
+
+    /** Why a parent unit or manager cannot be used by this organisation, or null if they can. */
+    private static function outsideOrganisation($organisationId, $parentUnitId, $managerUserId) {
+        if ($parentUnitId) {
+            $parent = self::findById($parentUnitId);
+            if (!$parent || (int) $parent['organisation_id'] !== (int) $organisationId) {
+                return 'That parent unit was not found.';
+            }
+        }
+        if ($managerUserId && !self::userBelongs($managerUserId, $organisationId)) {
+            return 'That manager was not found in this organisation.';
+        }
+        return null;
     }
 }

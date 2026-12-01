@@ -139,6 +139,8 @@ class Auth {
                 return ['error' => 'second_step_required', 'message' => 'One more step.'];
             }
 
+            // A new session number at sign-in, so one planted or seen beforehand is no use afterwards.
+            if (session_status() === PHP_SESSION_ACTIVE && !headers_sent()) session_regenerate_id(true);
             $_SESSION['user_id'] = $user['id'];
             $_SESSION['organisation_id'] = $user['organisation_id'];
             $_SESSION['email'] = $user['email'];
@@ -399,6 +401,11 @@ class Auth {
 
         if (!$organisation) {
             return ['success' => false, 'message' => 'No organisation found for email domain "' . htmlspecialchars($domain) . '". Your organisation needs to be set up before you can register. Please <a href="' . url('request-access.php') . '">request access</a> for your organisation first.'];
+        }
+
+        // Where staff come from Care Core, nobody adds themselves: an address at the right domain is not an invitation.
+        if (class_exists('CareCore') && CareCore::managed((int) $organisation['id'])) {
+            return ['success' => false, 'message' => 'Your organisation adds its staff in Care Core, so there is nothing to register here. Ask your administrator, or use "Sign in with Care Core".'];
         }
 
         // Check if seats are available (only count verified and active users)

@@ -45,8 +45,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 exit;
             }
         } else {
-            // Local auth failed — try PMS if this organisation is connected
-            $pmsUser = StaffServiceClient::authenticateUser($email, $password);
+            // Local auth failed — try PMS if this organisation is connected. Not when the sign-in was refused for a reason (a switched-off
+            // account, "Care Core only"), and not where staff come from Care Core: the older password must not get round either.
+            $known = getDbConnection()->prepare('SELECT organisation_id FROM users WHERE email = ? LIMIT 1');
+            $known->execute([$email]);
+            $knownOrg = (int) $known->fetchColumn();
+            $pmsUser = is_array($result) || ($knownOrg && CareCore::managed($knownOrg)) ? false : StaffServiceClient::authenticateUser($email, $password);
 
             if ($pmsUser) {
                 // PMS confirmed credentials — create or reactivate the local account

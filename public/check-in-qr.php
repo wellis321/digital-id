@@ -58,6 +58,7 @@ include dirname(__DIR__) . '/includes/header.php';
         
         <div style="text-align: center; margin: 2rem 0;">
             <form method="POST" action="<?php echo url('api/check-in.php'); ?>" id="check-in-form">
+                <?php echo CSRF::tokenField(); ?>
                 <input type="hidden" name="session_id" value="<?php echo $sessionId; ?>">
                 <input type="hidden" name="token" value="<?php echo htmlspecialchars($qrToken); ?>">
                 <input type="hidden" name="method" value="qr_scan">

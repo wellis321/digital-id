@@ -216,3 +216,15 @@ Until 1 Dec 2026 `view-image.php` served any approved photograph, signature or l
 - every refusal is the same 404.
 
 Never point an `<img>` at an uploads path or add another way to read `uploads/`. Test: `python3 tests/image_access.py` (local demo database `digitalid_review_demo`; it rebuilds it). PHPUnit needs the local server on the same database as `phpunit.xml`: `DB_NAME=digital_ids_test php -S localhost:8000 -t public public/router.php`.
+
+## Who may do what (1 Dec 2026)
+
+A review before the first real installation found that several routes did not stay inside one organisation. The rules, tested by `python3 tests/boundaries.py` (rebuilds the local demo database):
+
+- Every id that arrives in a request (session, check-in, employee, user, unit, parent unit, manager) is checked against the signed-in person's organisation before it is used. Put the check where every caller passes (the model), as in `Employee::create()` and `OrganisationalUnits`.
+- Check-ins: a member of staff acts only for themselves; an organisation administrator for their own staff; attendance lists are for administrators. Anything that changes a record needs the security token, however the request is encoded (a JSON body is no exception).
+- An uploaded picture is named for what it is (`ImageAccess::extensionFor()`), never from the file name it arrived with. No SVG.
+- Where staff come from Care Core, nobody can register themselves, and the older Staff Service password is not tried.
+- A new session number at every sign-in. Microsoft sign-in checks the one-time `state` value.
+
+When you add a page or an API, add its "another organisation tries it" case to the test.

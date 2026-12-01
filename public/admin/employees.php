@@ -85,7 +85,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
         $employeeId = isset($_POST['employee_id']) ? (int)$_POST['employee_id'] : 0;
         $personId = isset($_POST['person_id']) ? (int)$_POST['person_id'] : 0;
         
-        if ($employeeId && $personId) {
+        if ($employeeId && !Employee::findById($employeeId, $organisationId)) {
+            $error = 'Employee not found.';
+        } elseif ($employeeId && $personId) {
             $linked = Employee::linkToStaffService($employeeId, $personId);
             if ($linked) {
                 Employee::syncFromStaffService($personId, $employeeId);

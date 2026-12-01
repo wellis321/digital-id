@@ -26,7 +26,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     } elseif (empty($_FILES['logo']) || $_FILES['logo']['error'] !== UPLOAD_ERR_OK) {
         $error = 'No logo file was uploaded or there was an upload error.';
     } else {
-        $allowedTypes = ['image/jpeg', 'image/png', 'image/jpg', 'image/svg+xml'];
+        $allowedTypes = ['image/jpeg', 'image/png', 'image/jpg'];   // not SVG: it can carry script, and the image page would not show it
         $maxSize = 2 * 1024 * 1024; // 2MB
         
         $fileType = $_FILES['logo']['type'];
@@ -34,7 +34,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
         
         // Validate file type
         if (!in_array($fileType, $allowedTypes)) {
-            $error = 'Invalid file type. Only JPEG, PNG, and SVG images are allowed.';
+            $error = 'Invalid file type. Only JPEG and PNG images are allowed.';
         } elseif ($fileSize > $maxSize) {
             $error = 'File is too large. Maximum size is 2MB.';
         } else {
@@ -44,64 +44,40 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
                 mkdir($uploadDir, 0755, true);
             }
             
-            // Generate unique filename
-            $extension = strtolower(pathinfo($_FILES['logo']['name'], PATHINFO_EXTENSION));
+            // The picture is checked first, and the file is named for what it is, never from the name it arrived with
+            $imageInfo = getimagesize($_FILES['logo']['tmp_name']);
+            $extension = $imageInfo === false ? null : ImageAccess::extensionFor($imageInfo);
             $filename = 'org_' . $organisationId . '_' . time() . '.' . $extension;
             $filePath = $uploadDir . $filename;
-            
-            // Validate image (skip for SVG)
-            if ($fileType !== 'image/svg+xml') {
-                $imageInfo = getimagesize($_FILES['logo']['tmp_name']);
-                if ($imageInfo === false) {
-                    $error = 'Invalid image file. Please ensure the file is a valid image.';
-                } else {
-                    // Check reasonable dimensions (at least 100x100, max 2000x2000)
-                    if ($imageInfo[0] < 100 || $imageInfo[1] < 100) {
-                        $error = 'Image is too small. Please use a logo that is at least 100x100 pixels.';
-                    } elseif ($imageInfo[0] > 2000 || $imageInfo[1] > 2000) {
-                        $error = 'Image is too large. Please use a logo that is no more than 2000x2000 pixels.';
-                    } else {
-                        if (move_uploaded_file($_FILES['logo']['tmp_name'], $filePath)) {
-                            // Delete old logo if exists
-                            if ($org['logo_path'] && file_exists(dirname(__DIR__, 2) . '/' . $org['logo_path'])) {
-                                @unlink(dirname(__DIR__, 2) . '/' . $org['logo_path']);
-                            }
-                            
-                            // Update organisation record
-                            $stmt = $db->prepare("UPDATE organisations SET logo_path = ? WHERE id = ?");
-                            $stmt->execute(['uploads/organisations/' . $filename, $organisationId]);
-                            
-                            // Refresh organisation data
-                            $stmt = $db->prepare("SELECT * FROM organisations WHERE id = ?");
-                            $stmt->execute([$organisationId]);
-                            $org = $stmt->fetch();
-                            
-                            $success = 'Logo uploaded successfully!';
-                        } else {
-                            $error = 'Failed to upload logo. Please try again.';
-                        }
-                    }
-                }
+
+            if ($extension === null) {
+                $error = 'Invalid image file. Please ensure the file is a valid image.';
             } else {
-                // SVG file - just move it
-                if (move_uploaded_file($_FILES['logo']['tmp_name'], $filePath)) {
-                    // Delete old logo if exists
-                    if ($org['logo_path'] && file_exists(dirname(__DIR__, 2) . '/' . $org['logo_path'])) {
-                        @unlink(dirname(__DIR__, 2) . '/' . $org['logo_path']);
-                    }
-                    
-                    // Update organisation record
-                    $stmt = $db->prepare("UPDATE organisations SET logo_path = ? WHERE id = ?");
-                    $stmt->execute(['uploads/organisations/' . $filename, $organisationId]);
-                    
-                    // Refresh organisation data
-                    $stmt = $db->prepare("SELECT * FROM organisations WHERE id = ?");
-                    $stmt->execute([$organisationId]);
-                    $org = $stmt->fetch();
-                    
-                    $success = 'Logo uploaded successfully!';
+                // Check reasonable dimensions (at least 100x100, max 2000x2000)
+                if ($imageInfo[0] < 100 || $imageInfo[1] < 100) {
+                    $error = 'Image is too small. Please use a logo that is at least 100x100 pixels.';
+                } elseif ($imageInfo[0] > 2000 || $imageInfo[1] > 2000) {
+                    $error = 'Image is too large. Please use a logo that is no more than 2000x2000 pixels.';
                 } else {
-                    $error = 'Failed to upload logo. Please try again.';
+                    if (move_uploaded_file($_FILES['logo']['tmp_name'], $filePath)) {
+                        // Delete old logo if exists
+                        if ($org['logo_path'] && file_exists(dirname(__DIR__, 2) . '/' . $org['logo_path'])) {
+                            @unlink(dirname(__DIR__, 2) . '/' . $org['logo_path']);
+                        }
+                        
+                        // Update organisation record
+                        $stmt = $db->prepare("UPDATE organisations SET logo_path = ? WHERE id = ?");
+                        $stmt->execute(['uploads/organisations/' . $filename, $organisationId]);
+                        
+                        // Refresh organisation data
+                        $stmt = $db->prepare("SELECT * FROM organisations WHERE id = ?");
+                        $stmt->execute([$organisationId]);
+                        $org = $stmt->fetch();
+                        
+                        $success = 'Logo uploaded successfully!';
+                    } else {
+                        $error = 'Failed to upload logo. Please try again.';
+                    }
                 }
             }
         }
@@ -244,8 +220,8 @@ include dirname(__DIR__, 2) . '/includes/header.php';
             
             <div class="form-group">
                 <label for="logo">Upload Logo</label>
-                <input type="file" id="logo" name="logo" accept="image/jpeg,image/png,image/jpg,image/svg+xml" required>
-                <small>Accepted formats: JPEG, PNG, SVG. Maximum size: 2MB. Recommended: Square logo, at least 200x200 pixels.</small>
+                <input type="file" id="logo" name="logo" accept="image/jpeg,image/png,image/jpg" required>
+                <small>Accepted formats: JPEG, PNG. Maximum size: 2MB. Recommended: Square logo, at least 200x200 pixels.</small>
             </div>
             
             <button type="submit" class="btn btn-primary">

@@ -197,6 +197,18 @@ class EntraIntegration {
         return ['success' => true];
     }
     
+    /** A one-time value kept in this browser's session and sent to Microsoft with the sign-in request. */
+    private static function newState($organisationId) {
+        return $_SESSION['entra_state'][(int) $organisationId] = bin2hex(random_bytes(16));
+    }
+
+    /** Is this reply the answer to a sign-in this browser asked for? Each value works once. */
+    public static function takeState($organisationId, $state) {
+        $expected = $_SESSION['entra_state'][(int) $organisationId] ?? '';
+        unset($_SESSION['entra_state'][(int) $organisationId]);
+        return $expected !== '' && is_string($state) && hash_equals($expected, $state);
+    }
+
     /**
      * Get OAuth authorization URL
      */
@@ -216,7 +228,7 @@ class EntraIntegration {
             'redirect_uri' => $redirectUri,
             'response_mode' => 'query',
             'scope' => 'openid profile email User.Read',
-            'state' => bin2hex(random_bytes(16)) // CSRF protection
+            'state' => self::newState($organisationId) // checked when Microsoft sends the person back
         ];
         
         return "https://login.microsoftonline.com/{$tenantId}/oauth2/v2.0/authorize?" . http_build_query($params);

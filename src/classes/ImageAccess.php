@@ -14,6 +14,12 @@ class ImageAccess
     public const LINK_SECONDS = 600;
     private const PENDING = 'uploads/employees/pending/';
 
+    /** The ending an uploaded picture is saved with, from what the file IS (getimagesize()), never from the name it arrived with. */
+    public static function extensionFor(array $imageInfo): ?string
+    {
+        return [IMAGETYPE_JPEG => 'jpg', IMAGETYPE_PNG => 'png'][$imageInfo[2] ?? 0] ?? null;
+    }
+
     /** The tidy "uploads/..." name of a file that really is inside uploads, or null. */
     public static function normalise(string $path): ?string
     {

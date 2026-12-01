@@ -65,6 +65,13 @@ try {
             $organisationId = Auth::getOrganisationId();
             
             if ($sessionId) {
+                // Who attended, with their addresses, is for administrators
+                if (!RBAC::isAdmin()) {
+                    http_response_code(403);
+                    echo json_encode(['success' => false, 'message' => 'Permission denied']);
+                    exit;
+                }
+
                 // Get single session with check-ins
                 $session = CheckInSession::findById($sessionId);
                 
@@ -144,7 +151,7 @@ try {
             }
             
             if ($action === 'end') {
-                $result = CheckInService::endSession($sessionId);
+                $result = CheckInService::endSession($sessionId, $session['organisation_id']);   // permission checked above
             } elseif ($action === 'update_metadata') {
                 $metadata = isset($_POST['metadata']) ? json_decode($_POST['metadata'], true) : null;
                 if ($metadata) {

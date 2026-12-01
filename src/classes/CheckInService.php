@@ -319,9 +319,9 @@ class CheckInService {
     /**
      * End a check-in session
      */
-    public static function endSession($sessionId) {
+    public static function endSession($sessionId, $organisationId) {
         $session = CheckInSession::findById($sessionId);
-        if (!$session) {
+        if (!$session || (int) $session['organisation_id'] !== (int) $organisationId) {
             return [
                 'success' => false,
                 'message' => 'Session not found.'

@@ -39,13 +39,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
             }
             
             // Generate unique filename
-            $extension = strtolower(pathinfo($_FILES['photo']['name'], PATHINFO_EXTENSION));
-            $filename = 'employee_' . $employee['id'] . '_' . time() . '.' . $extension;
-            $filePath = $uploadDir . $filename;
-            
             // Validate image dimensions and quality
             $imageInfo = getimagesize($_FILES['photo']['tmp_name']);
-            if ($imageInfo === false) {
+            $extension = $imageInfo === false ? null : ImageAccess::extensionFor($imageInfo);
+            $filename = 'employee_' . $employee['id'] . '_' . time() . '.' . $extension;
+            $filePath = $uploadDir . $filename;
+
+            if ($extension === null) {
                 $error = 'Invalid image file. Please ensure the file is a valid image.';
             } else {
                 // Check minimum dimensions (e.g., at least 300x300 pixels)

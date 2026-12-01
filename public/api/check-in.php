@@ -6,6 +6,10 @@
  * POST /api/check-in.php - Check in employee
  * GET /api/check-in.php?session_id=X&employee_id=Y - Get check-in status
  * DELETE /api/check-in.php?session_id=X&employee_id=Y - Check out employee
+ *
+ * Rules: only sessions of the signed-in person's own organisation; a member of staff acts only for themselves (an organisation
+ * administrator may act for any of their staff); anything that changes a record needs the security token, as the form field
+ * csrf_token or the X-CSRF-Token header, however the request is encoded.
  */
 
 require_once dirname(__DIR__, 2) . '/config/config.php';
@@ -19,134 +23,118 @@ $method = $_SERVER['REQUEST_METHOD'];
 $result = ['success' => false, 'message' => ''];
 
 require_once SRC_PATH . '/classes/CheckInService.php';
+require_once SRC_PATH . '/models/Employee.php';
+
+$refuse = static function (int $status, string $message): never {
+    http_response_code($status);
+    echo json_encode(['success' => false, 'message' => $message]);
+    exit;
+};
 
 try {
+    if (!in_array($method, ['GET', 'POST', 'DELETE'], true)) {
+        $refuse(405, 'Method not allowed');
+    }
+
+    // The values sent, however they were encoded
+    $input = $method === 'POST' ? $_POST : $_GET;
+    if ($method !== 'GET') {
+        $raw = file_get_contents('php://input');
+        if (str_contains($_SERVER['CONTENT_TYPE'] ?? '', 'application/json')) {
+            $decoded = json_decode((string) $raw, true);
+            $input = array_merge($input, is_array($decoded) ? $decoded : []);
+        } elseif ($method === 'DELETE') {
+            parse_str((string) $raw, $sent);
+            $input = array_merge($input, $sent);
+        }
+        $csrf = $input[CSRF_TOKEN_NAME] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
+        if (!is_string($csrf) || !CSRF::validateToken($csrf)) {
+            $refuse(403, 'Invalid security token');
+        }
+    }
+    foreach ($input as $value) {
+        if (!is_scalar($value) && $value !== null) {
+            $refuse(400, 'Invalid request');
+        }
+    }
+
+    $organisationId = (int) Auth::getOrganisationId();
+    $sessionId = (int) ($input['session_id'] ?? 0);
+    if ($sessionId < 1) {
+        $refuse(400, 'Session ID is required');
+    }
+    $session = CheckInSession::findById($sessionId);
+    if (!$session || (int) $session['organisation_id'] !== $organisationId) {
+        $refuse(404, 'Check-in session not found.');
+    }
+
+    $isAdmin = RBAC::isOrganisationAdmin();
+    $me = Employee::findByUserId(Auth::getUserId());
+    $myId = $me && (int) $me['organisation_id'] === $organisationId ? (int) $me['id'] : 0;
+
+    // Whose record is being read or ended: your own unless an administrator names one of their staff
+    $subject = static function () use ($input, $isAdmin, $myId, $organisationId, $refuse): int {
+        $id = (int) ($input['employee_id'] ?? 0) ?: $myId;
+        if ($id < 1) {
+            $refuse(404, 'Employee not found');
+        }
+        if ($id !== $myId) {
+            if (!$isAdmin || !Employee::findById($id, $organisationId)) {
+                $refuse(404, 'Employee not found');
+            }
+        }
+        return $id;
+    };
+
     switch ($method) {
         case 'POST':
-            // Check in employee
-            // For API endpoints, we accept both form-encoded POST (with CSRF) and JSON POST (without CSRF for external integrations)
-            $isJsonRequest = strpos($_SERVER['CONTENT_TYPE'] ?? '', 'application/json') !== false;
-            
-            if ($isJsonRequest) {
-                // JSON request - parse body
-                $input = json_decode(file_get_contents('php://input'), true);
-                $_POST = array_merge($_POST, $input ?? []);
-            } else {
-                // Form-encoded request - validate CSRF
-                if (!CSRF::validatePost()) {
-                    http_response_code(403);
-                    echo json_encode(['success' => false, 'message' => 'Invalid security token']);
-                    exit;
+            $token = (string) ($input['token'] ?? '') ?: null;
+            $employeeReference = (string) ($input['employee_reference'] ?? '') ?: null;
+            if (!$isAdmin) {
+                // A member of staff checks in themselves: their own code, or no code at all
+                if ($myId < 1) {
+                    $refuse(404, 'Employee not found');
                 }
+                if ($token !== null) {
+                    $card = DigitalID::findByQrToken($token);
+                    if (!$card || (int) $card['employee_id'] !== $myId) {
+                        $refuse(403, 'You can only check yourself in.');
+                    }
+                } elseif ($employeeReference !== null && $employeeReference !== (string) $me['employee_reference']) {
+                    $refuse(403, 'You can only check yourself in.');
+                }
+                $employeeReference = (string) $me['employee_reference'];
             }
-            
-            $sessionId = $_POST['session_id'] ?? null;
-            $token = $_POST['token'] ?? null;
-            $employeeReference = $_POST['employee_reference'] ?? null;
-            $organisationId = $_POST['organisation_id'] ?? null;
-            $checkInMethod = $_POST['method'] ?? 'manual';
-            $locationLat = isset($_POST['location_lat']) ? (float)$_POST['location_lat'] : null;
-            $locationLng = isset($_POST['location_lng']) ? (float)$_POST['location_lng'] : null;
-            $deviceInfo = $_POST['device_info'] ?? $_SERVER['HTTP_USER_AGENT'] ?? null;
-            
-            if (!$sessionId) {
-                http_response_code(400);
-                echo json_encode(['success' => false, 'message' => 'Session ID is required']);
-                exit;
-            }
-            
+
             $result = CheckInService::checkIn(
                 $sessionId,
                 $token,
                 $employeeReference,
                 $organisationId,
-                $checkInMethod,
-                $locationLat,
-                $locationLng,
-                $deviceInfo
+                (string) ($input['method'] ?? 'manual'),
+                isset($input['location_lat']) ? (float) $input['location_lat'] : null,
+                isset($input['location_lng']) ? (float) $input['location_lng'] : null,
+                (string) ($input['device_info'] ?? $_SERVER['HTTP_USER_AGENT'] ?? '') ?: null
             );
             break;
-            
+
         case 'GET':
-            // Get check-in status
-            $sessionId = $_GET['session_id'] ?? null;
-            $employeeId = $_GET['employee_id'] ?? null;
-            
-            if (!$sessionId) {
-                http_response_code(400);
-                echo json_encode(['success' => false, 'message' => 'Session ID is required']);
-                exit;
-            }
-            
-            // If employee_id not provided, use current user's employee
-            if (!$employeeId) {
-                require_once SRC_PATH . '/models/Employee.php';
-                $employee = Employee::findByUserId(Auth::getUserId());
-                if (!$employee) {
-                    http_response_code(404);
-                    echo json_encode(['success' => false, 'message' => 'Employee not found']);
-                    exit;
-                }
-                $employeeId = $employee['id'];
-            }
-            
-            $checkIn = CheckInService::getActiveCheckIn($sessionId, $employeeId);
-            
-            if ($checkIn) {
-                $result = [
-                    'success' => true,
-                    'checked_in' => true,
-                    'check_in' => $checkIn
-                ];
-            } else {
-                $result = [
-                    'success' => true,
-                    'checked_in' => false
-                ];
-            }
+            $checkIn = CheckInService::getActiveCheckIn($sessionId, $subject());
+            $result = $checkIn
+                ? ['success' => true, 'checked_in' => true, 'check_in' => $checkIn]
+                : ['success' => true, 'checked_in' => false];
             break;
-            
+
         case 'DELETE':
-            // Check out employee
-            parse_str(file_get_contents('php://input'), $deleteParams);
-            $sessionId = $deleteParams['session_id'] ?? $_GET['session_id'] ?? null;
-            $employeeId = $deleteParams['employee_id'] ?? $_GET['employee_id'] ?? null;
-            
-            if (!$sessionId) {
-                http_response_code(400);
-                echo json_encode(['success' => false, 'message' => 'Session ID is required']);
-                exit;
-            }
-            
-            // If employee_id not provided, use current user's employee
-            if (!$employeeId) {
-                require_once SRC_PATH . '/models/Employee.php';
-                $employee = Employee::findByUserId(Auth::getUserId());
-                if (!$employee) {
-                    http_response_code(404);
-                    echo json_encode(['success' => false, 'message' => 'Employee not found']);
-                    exit;
-                }
-                $employeeId = $employee['id'];
-            }
-            
-            $result = CheckInService::checkOut($sessionId, $employeeId);
+            $result = CheckInService::checkOut($sessionId, $subject());
             break;
-            
-        default:
-            http_response_code(405);
-            echo json_encode(['success' => false, 'message' => 'Method not allowed']);
-            exit;
     }
 } catch (Exception $e) {
     error_log("Check-in API error: " . $e->getMessage());
     http_response_code(500);
-    $result = [
-        'success' => false,
-        'message' => 'An error occurred: ' . $e->getMessage()
-    ];
+    echo json_encode(['success' => false, 'message' => 'Something went wrong. Please try again.']);
+    exit;
 }
 
 http_response_code($result['success'] ? 200 : 400);
 echo json_encode($result);
-

@@ -44,7 +44,8 @@ try {
             
             if ($syncType === 'check_in') {
                 $checkIn = CheckInService::getCheckInById($entityId);
-                if (!$checkIn) {
+                $owner = $checkIn ? Employee::findById($checkIn['employee_id'], $organisationId) : false;
+                if (!$checkIn || !$owner) {
                     http_response_code(404);
                     echo json_encode(['success' => false, 'message' => 'Check-in not found']);
                     exit;

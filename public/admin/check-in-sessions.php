@@ -54,7 +54,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     } else {
         $sessionId = (int)($_POST['session_id'] ?? 0);
         if ($sessionId) {
-            $result = CheckInService::endSession($sessionId);
+            $result = CheckInService::endSession($sessionId, $organisationId);
             if ($result['success']) {
                 $success = 'Session ended successfully.';
             } else {

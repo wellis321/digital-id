@@ -80,7 +80,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (!isset($_POST['action']) || $_POST
             } else {
                 // Validate image
                 $imageInfo = getimagesize($_FILES['photo']['tmp_name']);
-                if ($imageInfo === false) {
+                if ($imageInfo === false || ImageAccess::extensionFor($imageInfo) === null) {
                     $error = 'Invalid image file.';
                 } elseif ($imageInfo[0] < 300 || $imageInfo[1] < 300) {
                     $error = 'Image is too small. Minimum size is 300x300 pixels.';
@@ -92,7 +92,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (!isset($_POST['action']) || $_POST
                     }
                     
                     // Generate unique filename
-                    $extension = strtolower(pathinfo($_FILES['photo']['name'], PATHINFO_EXTENSION));
+                    $extension = ImageAccess::extensionFor($imageInfo);
                     $filename = 'employee_' . $employeeId . '_' . time() . '.' . $extension;
                     $filePath = $uploadDir . $filename;
                     

@@ -61,10 +61,14 @@ class Employee {
                 }
             }
             
-            // Get user details for ID card data
-            $stmt = $db->prepare("SELECT first_name, last_name FROM users WHERE id = ?");
-            $stmt->execute([$userId]);
+            // Get user details for ID card data. The person must belong to this organisation.
+            $stmt = $db->prepare("SELECT first_name, last_name FROM users WHERE id = ? AND organisation_id = ?");
+            $stmt->execute([$userId, $organisationId]);
             $user = $stmt->fetch();
+            if (!$user) {
+                $db->rollBack();
+                return ['success' => false, 'message' => 'That person was not found in this organisation.'];
+            }
             
             // Create employee
             $stmt = $db->prepare("

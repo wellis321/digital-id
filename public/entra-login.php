@@ -29,6 +29,10 @@ if (!EntraIntegration::isEnabled($organisationId)) {
 
 // Handle OAuth callback
 if ($code) {
+    if (!EntraIntegration::takeState($organisationId, $state)) {
+        header('Location: ' . url('login.php?error=entra_state'));
+        exit;
+    }
     $redirectUri = APP_URL . url('entra-login.php?org_id=' . $organisationId);
     $tokenResult = EntraIntegration::exchangeCodeForToken($organisationId, $code, $redirectUri);
     
@@ -56,8 +60,9 @@ if ($code) {
     $stmt->execute([$userInfo['mail'] ?? $userInfo['userPrincipalName']]);
     $user = $stmt->fetch();
     
-    if ($user && $user['organisation_id'] == $organisationId) {
+    if ($user && $user['organisation_id'] == $organisationId && $user['is_active'] && !CareCoreSignIn::only((int) $organisationId, $user)) {
         // Login user
+        session_regenerate_id(true);
         $_SESSION['user_id'] = $user['id'];
         $_SESSION['organisation_id'] = $user['organisation_id'];
         $_SESSION['email'] = $user['email'];
