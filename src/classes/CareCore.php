@@ -7,7 +7,7 @@
  */
 class CareCore
 {
-    private const EVENTS = ['person.created', 'person.updated', 'employment.started', 'employment.changed', 'employment.ended', 'learning.recorded'];
+    private const EVENTS = ['person.created', 'person.updated', 'employment.started', 'employment.changed', 'employment.ended', 'user.disabled', 'learning.recorded'];   // user.disabled: a login switched off in Care Core is switched off here at once
     private const KEYS = ['sso_client_id', 'sso_secret', 'sso_enabled', 'sso_only', 'care_core_url', 'care_core_api_key', 'care_core_webhook_id', 'care_core_webhook_secret', 'care_core_webhook_token', 'care_core_last_sync', 'care_core_last_result'];
 
     // ── Sealing (AES-256-GCM, key from APP_KEY, or derived from the database settings when no APP_KEY is set) ──────────────────────────
@@ -113,10 +113,25 @@ class CareCore
         $old = self::get($orgId, 'care_core_webhook_id');   // replace any earlier notification endpoint
         if ($old !== '') { try { self::client($orgId)->deleteWebhook($old); } catch (Throwable $e) {} }
         self::set($orgId, 'care_core_url', $url); self::set($orgId, 'care_core_api_key', $key);
+        self::registerWebhook($orgId, $client);
+        return CareCoreSync::syncOrganisation($orgId, true, $client);
+    }
+
+    private static function registerWebhook(int $orgId, CareCoreClient $client): void
+    {
         $token = bin2hex(random_bytes(20));
         $hook = $client->createWebhook(self::webhookUrl($token), self::EVENTS);
         self::set($orgId, 'care_core_webhook_token', $token); self::set($orgId, 'care_core_webhook_id', $hook['id']); self::set($orgId, 'care_core_webhook_secret', $hook['secret']);
-        return CareCoreSync::syncOrganisation($orgId, true, $client);
+    }
+
+    /** Ask Care Core again for the events this version needs (after EVENTS changes): the old subscription is removed and a new one made. The key and address are kept. */
+    public static function resubscribe(int $orgId): void
+    {
+        $client = self::client($orgId);
+        $client->check();
+        $old = self::get($orgId, 'care_core_webhook_id');
+        self::registerWebhook($orgId, $client);   // new one first, so there is never a gap
+        if ($old !== '') { try { $client->deleteWebhook($old); } catch (Throwable $e) {} }
     }
 
     public static function orgForToken(string $token): ?int
