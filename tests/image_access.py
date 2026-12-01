@@ -5,7 +5,7 @@ import base64, html, json, os, re, subprocess, sys, time, urllib.parse, urllib.r
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PORT = 8994; BASE = f'http://localhost:{PORT}'
-ENV = dict(os.environ, DB_NAME='digitalid_review_demo', DEMO_MODE='true', APP_URL=BASE, DEMO_CARE_CORE_URL='', DEMO_LINK_TOKEN='', USE_STAFF_SERVICE='false')
+ENV = dict(os.environ, DB_NAME='digitalid_review_demo', DEMO_MODE='true', APP_URL=BASE, DEMO_CARE_CORE_URL='', DEMO_LINK_TOKEN='', USE_STAFF_SERVICE='true', STAFF_SERVICE_URL='http://127.0.0.1:9', STAFF_SERVICE_API_KEY='not-a-real-key')
 PNG = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==')
 BROWSER = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15'
 FILES = {k: f'uploads/{v}' for k, v in {

@@ -155,8 +155,8 @@ class Employee {
         // If Staff Service is enabled and employee is linked, sync data
         if ($employee && defined('USE_STAFF_SERVICE') && USE_STAFF_SERVICE && !empty($employee['staff_service_person_id'])) {
             self::syncFromStaffService($employee['staff_service_person_id'], $employee['id']);
-            // Re-fetch after sync
-            $stmt->execute([$id]);
+            // Re-fetch after sync, with the same values as before (the organisation filter is part of the query)
+            $stmt->execute($params);
             $employee = $stmt->fetch();
         }
         

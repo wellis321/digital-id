@@ -203,6 +203,10 @@ Two primary audiences for the public-facing site (marketing pages, docs, verific
 
 Saved times are UTC (every connection's session is `+00:00`); everything people see, and every "today", is UK. Show a saved time with `uk_time()`, compare it in PHP with `db_ts()`, in SQL with `NOW()` or `uk_day_start($date)`; save a time someone typed with `saved_from_uk()`; write other times with `NOW()` or `gmdate()`; put today into a query with `sql_today()` (`shared-auth/src/time.php`). Never `CURDATE()`, `date(strtotime($row['…_at']))` or `DATE(…_at)`. The server has no named time zones, which is why the session is not set to UK time. `php tests/uk_time_test.php` checks this and reads the code.
 
+## Database connections (1 Dec 2026)
+
+`connectWithRetry()` in `shared-auth/src/Database.php` tries a refused connection (error 2002, which the shared host now and then gives) three more times; any other error fails at once. Test: `php tests/lookup_and_connection_test.php` (also covers looking up a Staff Service linked person, which crashed QR checks until then).
+
 ## Photographs, signatures and logos (1 Dec 2026)
 
 Until 1 Dec 2026 `view-image.php` served any approved photograph, signature or logo to anyone who had its file name, without signing in. Now `src/classes/ImageAccess.php` is the only place that decides, and every route to an image must ask it:
