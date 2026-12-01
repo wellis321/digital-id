@@ -2,6 +2,7 @@
 require_once dirname(__DIR__) . '/config/config.php';
 
 Auth::requireLogin();
+Features::required('check_ins');
 
 $organisationId = Auth::getOrganisationId();
 $error = '';

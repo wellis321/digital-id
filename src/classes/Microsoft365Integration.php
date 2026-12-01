@@ -13,6 +13,10 @@ class Microsoft365Integration {
      * Get Microsoft Graph access token using client credentials flow
      */
     public static function getAccessToken($organisationId) {
+        if (!Features::on((int) $organisationId, 'microsoft')) {
+            return ['success' => false, 'message' => 'Microsoft 365 is not switched on for this organisation.'];
+        }
+
         // Use existing Entra integration for authentication
         $config = EntraIntegration::getConfig($organisationId);
         
@@ -114,6 +118,10 @@ class Microsoft365Integration {
      * Sync check-in to SharePoint List
      */
     public static function syncCheckInToSharePoint($organisationId, $checkIn) {
+        if (!Features::on((int) $organisationId, 'microsoft')) {
+            return ['success' => false, 'message' => 'Microsoft 365 is not switched on for this organisation.'];
+        }
+
         $db = getDbConnection();
         
         // Get organisation SharePoint settings
@@ -229,6 +237,10 @@ class Microsoft365Integration {
      * Sync session to SharePoint List
      */
     public static function syncSessionToSharePoint($organisationId, $session) {
+        if (!Features::on((int) $organisationId, 'microsoft')) {
+            return ['success' => false, 'message' => 'Microsoft 365 is not switched on for this organisation.'];
+        }
+
         $db = getDbConnection();
         
         // Get organisation SharePoint settings
@@ -278,6 +290,10 @@ class Microsoft365Integration {
      * Trigger Power Automate workflow
      */
     public static function triggerPowerAutomate($organisationId, $eventType, $data) {
+        if (!Features::on((int) $organisationId, 'microsoft')) {
+            return ['success' => false, 'message' => 'Microsoft 365 is not switched on for this organisation.'];
+        }
+
         $db = getDbConnection();
         
         // Get organisation Power Automate webhook URL
@@ -343,6 +359,10 @@ class Microsoft365Integration {
      * Send notification to Teams channel
      */
     public static function sendTeamsNotification($organisationId, $message, $title = null, $sessionId = null) {
+        if (!Features::on((int) $organisationId, 'microsoft')) {
+            return ['success' => false, 'message' => 'Microsoft 365 is not switched on for this organisation.'];
+        }
+
         $db = getDbConnection();
         
         // Get organisation Teams channel ID
@@ -440,6 +460,10 @@ class Microsoft365Integration {
      * Generic Graph API sync method
      */
     public static function syncViaGraphAPI($organisationId, $endpoint, $method = 'GET', $data = null) {
+        if (!Features::on((int) $organisationId, 'microsoft')) {
+            return ['success' => false, 'message' => 'Microsoft 365 is not switched on for this organisation.'];
+        }
+
         $tokenResult = self::getAccessToken($organisationId);
         if (!$tokenResult['success']) {
             return $tokenResult;

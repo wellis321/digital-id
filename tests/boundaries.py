@@ -59,6 +59,7 @@ subprocess.run(['php', 'scripts/demo-reset.php'], cwd=ROOT, env=dict(COMMON, DEM
 ids = json.loads(php(r'''
 CareCore::ensureSchema(); require_once SRC_PATH . "/classes/CheckInSession.php";
 $db->exec("INSERT INTO organisations (id, name, domain, seats_allocated, seats_used, reference_prefix) VALUES (2, 'Another Provider', 'other.test', 20, 2, 'OTH')");
+foreach ([1, 2] as $o) foreach (array_keys(Features::ALL) as $f) Features::set($o, $f, true);   // the optional parts, switched on to be tested
 $mk = function (int $org, string $email, string $role, ?string $ref) use ($db) {
   $db->prepare("INSERT INTO users (organisation_id, email, password_hash, first_name, last_name, is_active, email_verified) VALUES (?,?,?,'Test',?,1,1)")->execute([$org, $email, password_hash(DEMO_PASSWORD, PASSWORD_DEFAULT), strstr($email, '@', true)]);
   $u = (int) $db->lastInsertId(); $db->prepare("INSERT INTO user_roles (user_id, role_id) SELECT ?, id FROM roles WHERE name = ?")->execute([$u, $role]); $e = 0;
@@ -188,6 +189,36 @@ try:
         check('entra_state' in h.get('Location', ''), 'and refuses a reply that does not carry it')
         s, _, h = Client().req(f'/entra-login.php?org_id=1&code=x&state={q.get("state")}')
         check('entra_state' in h.get('Location', ''), 'or one brought back by a different browser')
+
+    print('-- the optional parts, switched off')
+    php('$db->exec("UPDATE check_in_sessions SET ended_at = NULL WHERE id = ' + str(I.s1) + '");')
+    pages = ['/check-in.php', f'/check-in-qr.php?session_id={I.s1}', f'/admin/check-in-sessions.php', '/admin/check-in-sessions/create.php', f'/admin/check-in-sessions/view.php?id={I.s1}', f'/admin/check-in-sessions/export.php?id={I.s1}',
+             f'/api/check-in.php?session_id={I.s1}', '/api/check-in-sessions.php', '/admin/entra-settings.php', '/admin/microsoft-365-settings.php', '/api/microsoft-365-sync.php']
+    on = {u: admin.req(u)[0] for u in pages}
+    check(all(s != 404 for s in on.values()), f'switched on, an administrator reaches every one ({[u for u, s in on.items() if s == 404]})')
+    _, home, _ = admin.req('/id-card.php')
+    check(all(x in home for x in ('check-in.php', 'admin/check-in-sessions.php', 'admin/entra-settings.php', 'admin/microsoft-365-settings.php')), 'and the menu links to them')
+    for f in ('check_ins', 'microsoft'): subprocess.run(['php', 'scripts/features.php', '1', f, 'off'], cwd=ROOT, env=ENV, check=True, capture_output=True)
+    off = {u: admin.req(u)[0] for u in pages}
+    check(all(s == 404 for s in off.values()), f'switched off, none of them is there ({[u for u, s in off.items() if s != 404]})')
+    check(staff.req('/check-in.php')[0] == 404 and staff.req(f'/api/check-in.php?session_id={I.s1}')[0] == 404, 'nor for staff')
+    before = val('SELECT COUNT(*) FROM check_ins')
+    staff.api({'csrf_token': staff.token, 'session_id': I.s1}); admin.post('/admin/check-in-sessions.php', {'action': 'create', 'session_name': 'Nope', 'session_type': 'fire_drill'}); admin.post('/api/check-in-sessions.php', {'session_name': 'Nope', 'session_type': 'fire_drill'})
+    check(val('SELECT COUNT(*) FROM check_ins') == before and str(val("SELECT COUNT(*) FROM check_in_sessions WHERE session_name = 'Nope'")) == '0', 'and nothing can be recorded')
+    for who, c in (('an administrator', admin), ('staff', staff)):
+        _, home, _ = c.req('/id-card.php')
+        check('My ID Card' in home and not any(x in home for x in ('href="/check-in.php', 'admin/check-in-sessions.php', 'admin/entra-settings.php', 'admin/microsoft-365-settings.php')) and not re.search(r'href="[^"]*check-in\.php', home), f'no links to them for {who}')
+    s, page, _ = admin.req('/admin/reference-settings.php'); check(s == 200 and 'entra-settings.php' not in page, 'the settings page does not offer Microsoft either')
+    s, page, _ = Client().req('/login.php?org_id=1'); check(s == 200 and 'entra-login.php' not in page, 'the sign-in page has no Microsoft button')
+    s, _, h = Client().req('/entra-login.php?org_id=1'); check('entra_not_enabled' in h.get('Location', ''), 'and Microsoft sign-in cannot be started by its address')
+    answers = php('require_once SRC_PATH . "/classes/Microsoft365Integration.php"; echo json_encode([Microsoft365Integration::triggerPowerAutomate(1, "x", [])["success"], Microsoft365Integration::sendTeamsNotification(1, "x")["success"], Microsoft365Integration::getAccessToken(1)["success"], Microsoft365Integration::syncViaGraphAPI(1, "x")["success"]]);')
+    check(answers == '[false,false,false,false]', 'nothing is sent to Microsoft')
+    check(admin.req('/admin/employees.php')[0] == 200 and staff.req('/id-card.php')[0] == 200, 'everything else carries on')
+    s, _, h = Client().req('/check-in.php'); check(s == 302 and 'login' in h.get('Location', ''), 'someone signed out is still sent to sign in')
+    other = Client().sign_in('boss@other.test'); check(other.req('/admin/check-in-sessions.php')[0] == 200, 'switching one organisation off leaves another on')
+    php('$db->exec("DELETE FROM organisation_settings WHERE organisation_id = 2 AND setting_key LIKE \'feature_%\'");')
+    check(other.req('/admin/check-in-sessions.php')[0] == 404, 'an organisation that never asked has them off')
+    r = subprocess.run(['php', 'scripts/features.php', '99', 'check_ins', 'on'], cwd=ROOT, env=ENV, capture_output=True, text=True); check(r.returncode == 1 and 'Usage' in r.stderr, 'the switch refuses an organisation that does not exist')
 finally:
     srv.terminate(); srv.wait()
     for p in made:

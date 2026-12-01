@@ -14,6 +14,7 @@ header('Content-Type: application/json');
 // Require authentication
 Auth::requireLogin();
 RBAC::requireOrganisationAdmin();
+Features::required('microsoft');
 
 $method = $_SERVER['REQUEST_METHOD'];
 $result = ['success' => false, 'message' => ''];

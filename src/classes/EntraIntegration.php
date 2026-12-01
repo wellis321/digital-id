@@ -11,6 +11,10 @@ class EntraIntegration {
      * Checks Staff Service first if available, then falls back to local config
      */
     public static function isEnabled($organisationId) {
+        if (!Features::on((int) $organisationId, 'microsoft')) {
+            return false;
+        }
+
         // Check Staff Service first if integration is enabled
         if (defined('USE_STAFF_SERVICE') && USE_STAFF_SERVICE) {
             require_once SRC_PATH . '/classes/StaffServiceClient.php';

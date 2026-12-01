@@ -3,6 +3,7 @@ require_once dirname(__DIR__, 2) . '/config/config.php';
 
 Auth::requireLogin();
 RBAC::requireOrganisationAdmin();
+Features::required('check_ins');
 
 $organisationId = Auth::getOrganisationId();
 $error = '';

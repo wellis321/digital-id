@@ -284,7 +284,9 @@
                         <a href="<?php echo url('index.php'); ?>" class="<?php echo $isActive('index.php'); ?>">Home</a>
                         <?php if (!RBAC::isSuperAdmin()): ?>
                             <a href="<?php echo url('id-card.php'); ?>" class="<?php echo $isActive('id-card.php'); ?>">My ID Card</a>
+                            <?php if (Features::on((int) Auth::getOrganisationId(), 'check_ins')): ?>
                             <a href="<?php echo url('check-in.php'); ?>" class="<?php echo $isActive('check-in.php'); ?>">Check In</a>
+                            <?php endif; ?>
                         <?php endif; ?>
                         <?php if (RBAC::isOrganisationAdmin()): ?>
                             <?php
@@ -374,18 +376,24 @@
                                         <i class="fas fa-link"></i> Staff Service (older)
                                     </a>
                                     <?php endif; ?>
+                                    <?php if (Features::on((int) Auth::getOrganisationId(), 'microsoft')): ?>
                                     <a href="<?php echo url('admin/entra-settings.php'); ?>" class="<?php echo (strpos($currentPage, 'entra-settings.php') !== false) ? 'active' : ''; ?>">
                                         <i class="fas fa-microsoft"></i> Microsoft 365 SSO
                                     </a>
+                                    <?php endif; ?>
                                     <a href="<?php echo url('admin/verification-logs.php'); ?>" class="<?php echo (strpos($currentPage, 'verification-logs.php') !== false) ? 'active' : ''; ?>">
                                         <i class="fas fa-clipboard-list"></i> Verification Logs
                                     </a>
+                                    <?php if (Features::on((int) Auth::getOrganisationId(), 'check_ins')): ?>
                                     <a href="<?php echo url('admin/check-in-sessions.php'); ?>" class="<?php echo (strpos($currentPage, 'check-in-sessions') !== false) ? 'active' : ''; ?>">
                                         <i class="fas fa-clipboard-check"></i> Check-In Sessions
                                     </a>
+                                    <?php endif; ?>
+                                    <?php if (Features::on((int) Auth::getOrganisationId(), 'microsoft')): ?>
                                     <a href="<?php echo url('admin/microsoft-365-settings.php'); ?>" class="<?php echo (strpos($currentPage, 'microsoft-365-settings.php') !== false) ? 'active' : ''; ?>">
                                         <i class="fas fa-microsoft"></i> Microsoft 365 Settings
                                     </a>
+                                    <?php endif; ?>
                                 </div>
                             </div>
                         <?php endif; ?>

@@ -4,6 +4,7 @@ demo_block_posts();
 
 Auth::requireLogin();
 RBAC::requireOrganisationAdmin();
+Features::required('microsoft');
 
 $organisationId = Auth::getOrganisationId();
 $error = '';

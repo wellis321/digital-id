@@ -168,11 +168,13 @@ include dirname(__DIR__, 2) . '/includes/header.php';
                 Manage your organisation logo and display reference settings
             </p>
         </div>
+        <?php if (Features::on((int) $organisationId, 'microsoft')): ?>
         <div>
             <a href="<?php echo url('admin/entra-settings.php'); ?>" class="btn btn-secondary">
                 <i class="fas fa-microsoft"></i> Microsoft 365 SSO Settings
             </a>
         </div>
+        <?php endif; ?>
     </div>
     
     <div style="background-color: #f4f6f5; border-left: 4px solid #0e5f5a; padding: 1.5rem; margin-bottom: 2rem; border-radius: 0;">

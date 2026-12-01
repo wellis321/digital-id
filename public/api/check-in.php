@@ -18,6 +18,7 @@ header('Content-Type: application/json');
 
 // Require authentication for all operations
 Auth::requireLogin();
+Features::required('check_ins');
 
 $method = $_SERVER['REQUEST_METHOD'];
 $result = ['success' => false, 'message' => ''];

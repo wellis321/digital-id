@@ -228,3 +228,7 @@ A review before the first real installation found that several routes did not st
 - A new session number at every sign-in. Microsoft sign-in checks the one-time `state` value.
 
 When you add a page or an API, add its "another organisation tries it" case to the test.
+
+## Parts that are off unless asked for (1 Dec 2026)
+
+Check-in sessions and the Microsoft connection (sign-in, Entra import, Microsoft 365 sync) are **off** for every organisation until switched on for it with `php scripts/features.php <organisation-id> check_ins|microsoft on|off` (the user's decision: a pilot gets neither unless the provider asks). `src/classes/Features.php` is the only judge. Every page or API of such a part calls `Features::required()` after its sign-in and role checks, links to it are hidden with `Features::on()`, and nothing is sent to Microsoft while it is off (`EntraIntegration::isEnabled()` and every `Microsoft365Integration` method ask first). The public demonstration shows check-ins. Records are kept when a part is switched off. Tested at the end of `tests/boundaries.py`.
