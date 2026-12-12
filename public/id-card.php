@@ -370,23 +370,7 @@ $qrImageUrl = QRCodeGenerator::generateImageUrl($idCard['qr_token']);
         <img src="<?php echo htmlspecialchars($qrImageUrl); ?>" alt="<?php echo $qrAltText; ?>" style="max-width: 200px; background: white; padding: 1rem; border-radius: 0;">
     </div>
     
-    <!-- Building Access Information -->
-    <div class="info-box" style="margin-top: 2rem; padding: 1.5rem; background: #f4f6f5; border-left: 4px solid #0e5f5a; border-radius: 0;">
-        <h3 style="margin-top: 0; margin-bottom: 1rem; color: #0a4440; font-size: 1.125rem;">
-            <i class="fas fa-door-open"></i> Using Your ID for Building Access
-        </h3>
-        <p style="margin-bottom: 1rem; color: #0a4440;">
-            Your Digital ID card can be used to access buildings, turnstiles, and secure areas. Simply scan your QR code at the access point.
-        </p>
-        <ul style="margin: 0; padding-left: 1.5rem; color: #0a4440;">
-            <li><strong>Turnstiles:</strong> Scan your QR code at the turnstile scanner</li>
-            <li><strong>Building Access:</strong> Present your QR code at door access panels</li>
-            <li><strong>Secure Areas:</strong> Use your QR code for entry to restricted locations</li>
-        </ul>
-        <p style="margin-top: 1rem; margin-bottom: 0; font-size: 0.875rem; color: #0a4440;">
-            <i class="fas fa-info-circle"></i> All access attempts are logged for security and compliance purposes.
-        </p>
-    </div>
+    <p style="margin-top: 1.5rem; font-size: 0.875rem; text-align: center;">Someone can scan this code to check that your card is genuine and current.</p>
     
     <div style="margin-top: 1.5rem; text-align: center;">
         <p style="font-size: 0.875rem; opacity: 0.7; margin-bottom: 0.75rem;">Additional verification methods:</p>
