@@ -4,6 +4,9 @@
  * one person, a photo and a signature, and the webhook endpoint that tells us when someone joins, moves or leaves.
  * $http can be replaced in tests: fn(string $method, string $url, ?string $body, array $headers): array{0:int,1:string,2:array<string,string>}
  */
+/** Care Core says the thing asked for does not exist, or this key may not see it. Asking again will not change that. */
+class CareCoreNotFound extends RuntimeException {}
+
 class CareCoreClient
 {
     /** @var callable|null */
@@ -79,6 +82,8 @@ class CareCoreClient
         if ($st === 401) throw new RuntimeException('Care Core did not accept the API key.');
         if ($st === 403) throw new RuntimeException('That API key is missing a permission: ' . ($d['detail'] ?? $d['title'] ?? 'forbidden') . '.');
         if ($st === 429) throw new RuntimeException('Care Core asked us to slow down. It will be tried again shortly.');
+        // Only Care Core's own "not found": a wrong address also answers 404, and that should be tried again once it is put right.
+        if ($st === 404 && ($d['code'] ?? '') === 'not_found') throw new CareCoreNotFound('Care Core answered 404' . (($d['detail'] ?? '') ? ': ' . $d['detail'] : '') . '.');
         if ($st < 200 || $st >= 300) throw new RuntimeException('Care Core answered ' . $st . ($d['detail'] ?? '' ? ': ' . $d['detail'] : '') . '.');
         return is_array($d) ? $d : [];
     }

@@ -22,6 +22,7 @@ putenv('APP_KEY=' . base64_encode(str_repeat('k', 32)));
 require dirname(__DIR__) . '/shared-auth/src/RBAC.php';
 require dirname(__DIR__) . '/src/classes/CareCore.php';
 require dirname(__DIR__) . '/src/classes/CareCoreSignIn.php';
+require dirname(__DIR__) . '/src/classes/CareCoreClient.php';
 $pdo->exec("INSERT INTO organisations (name) VALUES ('Test')"); $org = (int) $pdo->lastInsertId();
 $mk = function (string $email, string $role) use ($pdo, $org) { $pdo->prepare('INSERT INTO users (organisation_id, email) VALUES (?,?)')->execute([$org, $email]); $id = (int) $pdo->lastInsertId(); $pdo->exec("INSERT INTO user_roles (user_id, role_id) SELECT $id, id FROM roles WHERE name = '$role'"); return $pdo->query("SELECT * FROM users WHERE id = $id")->fetch(); };
 $admin = $mk('admin@example.test', 'organisation_admin'); $user = $mk('person@example.test', 'staff');
@@ -117,6 +118,21 @@ $pdo->exec('UPDATE users SET is_active = 1 WHERE id = ' . (int) $user['id']);
 [$out] = CareCoreSync::applyEvent($org, $ev('cccccccc-cccc-4ccc-8ccc-cccccccccccc')); check('nothing to do when there is no such account', $out === 'ignored');
 [$out] = CareCoreSync::applyEvent($org, $ev($pid2));
 check('the only administrator is never switched off this way', $out === 'ignored' && (int) $pdo->query('SELECT is_active FROM users WHERE id = ' . (int) $admin['id'])->fetchColumn() === 1);
+
+// a notice about someone Care Core will not show this key is ignored, not asked for again
+$about = fn() => ['id' => sprintf('%08x-0000-4000-8000-%012x', random_int(1, 2000000000), random_int(1, 2000000000)), 'type' => 'person.created', 'subject' => 'dddddddd-dddd-4ddd-8ddd-dddddddddddd'];
+$client = new CareCoreClient('https://cc.example.test', str_repeat('k', 40));
+CareCoreClient::$sleep = fn(int $s) => null;
+$says = fn(int $status, string $body) => CareCoreClient::$http = fn(string $m, string $url, ?string $b, array $h): array => [$status, $body, []];
+$retried = function (array $event) use ($org, $client, $pdo): bool { try { CareCoreSync::applyEvent($org, $event, $client); return false; } catch (RuntimeException) { $s = $pdo->prepare('SELECT COUNT(*) FROM care_core_events WHERE event_id = ?'); $s->execute([$event['id']]); return (int) $s->fetchColumn() === 0; } };
+$says(404, json_encode(['status' => 404, 'code' => 'not_found', 'detail' => 'That person does not exist, or is not visible to this API key.']));
+$e = $about(); [$out] = CareCoreSync::applyEvent($org, $e, $client);
+check('a person Care Core will not show is ignored', $out === 'ignored');
+[$out] = CareCoreSync::applyEvent($org, $e, $client); check('and the same notice again is already handled', $out === 'duplicate');
+$says(404, '<html>Not Found</html>'); check('a 404 that is not from Care Core is still tried again', $retried($about()));
+$says(500, ''); check('a fault at Care Core is still tried again', $retried($about()));
+$says(429, ''); check('being told to slow down is still tried again', $retried($about()));
+CareCoreClient::$http = null; CareCoreClient::$sleep = null;
 
 CareCoreSignIn::$http = null;
 echo $fail ? "\n$fail FAILED\n" : "\nAll checks passed.\n";

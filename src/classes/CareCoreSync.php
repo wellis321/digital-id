@@ -286,6 +286,8 @@ class CareCoreSync
             $r = self::upsert($orgId, $person, $emp, $client);
             return $done('ok', $r['action']);
         } catch (Throwable $e) {
+            // Someone this key cannot see (a person supported, for one) or who is no longer there: nothing to do, and the daily sync still checks leavers.
+            if ($e instanceof CareCoreNotFound) return $done('ignored', 'Care Core does not show this to Digital ID');
             // Problems with the person's own record (no email, an address used elsewhere) will not fix themselves by retrying: record them and move on.
             if ($e instanceof RuntimeException && (str_contains($e->getMessage(), 'no email address') || str_contains($e->getMessage(), 'another organisation'))) return $done('ignored', $e->getMessage());
             $db->prepare('DELETE FROM care_core_events WHERE event_id = ? AND outcome = ?')->execute([$id, 'pending']);   // not handled: let Care Core retry
