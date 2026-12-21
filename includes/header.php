@@ -19,6 +19,7 @@
     <meta property="og:title" content="<?php echo htmlspecialchars($titleOverride ?? APP_NAME); ?>">
     <meta property="og:description" content="<?php echo htmlspecialchars($metaDescription ?? ''); ?>">
     <meta property="og:type" content="website">
+    <?php require_once __DIR__ . '/share.php'; echo '    ' . share_meta_tags(); ?>
     <link rel="stylesheet" href="<?php echo url('assets/css/home.css'); ?>?v=<?php echo @filemtime(dirname(__DIR__) . '/public/assets/css/home.css'); ?>">
     <?php endif; ?>
     

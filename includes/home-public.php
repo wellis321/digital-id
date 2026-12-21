@@ -295,6 +295,13 @@ $demo = defined('DEMO_MODE') && DEMO_MODE;
     </div>
 </section>
 
+<!-- Share -->
+<section class="dh-share">
+    <div class="dh-wrap">
+        <?php require_once INCLUDES_PATH . '/share.php'; echo share_buttons(); ?>
+    </div>
+</section>
+
 <!-- Close -->
 <section class="dh-close" aria-labelledby="dh-close-h">
     <div class="dh-wrap">

@@ -18,3 +18,4 @@
     </div>
 </footer>
 <script src="<?php echo url('assets/js/home.js'); ?>?v=<?php echo @filemtime(dirname(__DIR__) . '/public/assets/js/home.js'); ?>" defer></script>
+<script src="<?php echo url('assets/js/share.js'); ?>?v=<?php echo @filemtime(dirname(__DIR__) . '/public/assets/js/share.js'); ?>" defer></script>

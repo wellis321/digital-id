@@ -280,3 +280,14 @@ figure.dh-diagram { container-type: inline-size; }
   figure.dh-diagram .dh-maplist a[aria-current] { background: #24474f; border: 2px solid #d9b45a; }
   figure.dh-diagram .dh-maplist a[aria-current] span { color: #fff; font-weight: 700; }
 }
+
+/* Share buttons (includes/share.php): plain links, square corners, quiet; the picture link is the only filled one */
+.dh-share { background: var(--dh-brand-tint); padding: clamp(2rem, 4vw, 3rem) 0; border-top: 1px solid var(--dh-rule); }
+.share { max-width: 44rem; }
+.share__h { font-size: 1.25rem; margin: 0 0 .25rem; }
+.share__lede { margin: 0 0 1rem; color: var(--dh-soft); font-size: .95rem; }
+.share__list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .5rem; }
+.dh .share__btn { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 1rem; border: 2px solid var(--dh-ink); border-radius: 0; background: transparent; color: var(--dh-ink); font: inherit; font-weight: 600; font-size: .95rem; text-decoration: none; cursor: pointer; }
+.dh .share__btn:hover { background: var(--dh-ink); color: #fff; }
+.dh .share__btn--pic { background: var(--dh-ink); color: #fff; }
+.dh .share__btn--pic:hover { background: transparent; color: var(--dh-ink); }
